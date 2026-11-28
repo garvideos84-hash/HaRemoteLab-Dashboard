@@ -8,6 +8,9 @@ class HaremoteLabPanel extends HTMLElement {
     this._areaFilter = "all";
     this._collapsedAreas = new Set();
     this._domainFilter = "all";
+    this._favoritesOnly = false;
+    try { this._favorites = new Set(JSON.parse(localStorage.getItem("haremotelab-favorites") || "[]")); }
+    catch (_) { this._favorites = new Set(); }
   }
 
   set hass(hass) {
@@ -76,6 +79,7 @@ class HaremoteLabPanel extends HTMLElement {
 
     const filtered = enriched.filter(({ item, areaName }) => {
       const name = item.attributes?.friendly_name || item.entity_id;
+      const matchesFavorite = !this._favoritesOnly || this._favorites.has(item.entity_id);
       const matchesText = !query || item.entity_id.toLowerCase().includes(query) ||
         String(name).toLowerCase().includes(query) ||
         item.entity_id.split(".")[0].includes(query) ||
@@ -86,7 +90,7 @@ class HaremoteLabPanel extends HTMLElement {
       const domain = item.entity_id.split(".")[0];
       const matchesDomain = this._domainFilter === "all" ||
         (this._domainFilter === "controllable" ? controllable.has(domain) && ["on", "off"].includes(item.state) : domain === this._domainFilter);
-      return matchesText && matchesArea && matchesDomain;
+      return matchesText && matchesArea && matchesDomain && matchesFavorite;
     }).sort((a, b) => a.areaName.localeCompare(b.areaName) || a.item.entity_id.localeCompare(b.item.entity_id));
 
     const domains = new Set(states.map((item) => item.entity_id.split(".")[0]));
@@ -104,8 +108,9 @@ class HaremoteLabPanel extends HTMLElement {
       const canControl = controllable.has(domain) && ["on", "off"].includes(item.state);
       const service = item.state === "on" ? "turn_off" : "turn_on";
       const busy = this._busy.has(item.entity_id);
+      const favorite = this._favorites.has(item.entity_id);
       const stateLabel = stateLabels[item.state] || item.state.replaceAll("_", " ");
-      return `<article class="entity"><div class="identity"><div class="name">${esc(name)}</div><div class="id">${esc(item.entity_id)}</div></div><div class="right"><div class="state">${esc(stateLabel)} ${esc(unit)}</div>${canControl ? `<button data-entity="${esc(item.entity_id)}" data-domain="${esc(domain)}" data-service="${service}" ${busy ? "disabled" : ""}>${busy ? "Attendi…" : (item.state === "on" ? "Spegni" : "Accendi")}</button>` : ""}</div></article>`;
+      return `<article class="entity"><div class="identity"><div class="name">${esc(name)}</div><div class="id">${esc(item.entity_id)}</div></div><div class="right"><div class="state">${esc(stateLabel)} ${esc(unit)}</div><button class="favorite ${favorite ? "active" : ""}" type="button" data-favorite="${esc(item.entity_id)}" aria-label="${favorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"}" aria-pressed="${favorite}">${favorite ? "★" : "☆"}</button>${canControl ? `<button data-entity="${esc(item.entity_id)}" data-domain="${esc(domain)}" data-service="${service}" ${busy ? "disabled" : ""}>${busy ? "Attendi…" : (item.state === "on" ? "Spegni" : "Accendi")}</button>` : ""}</div></article>`;
     };
 
     this.shadowRoot.innerHTML = `
@@ -119,7 +124,7 @@ class HaremoteLabPanel extends HTMLElement {
         .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; }
         .stat,.entity { background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:14px; }
         .stat { padding:17px; } .num { font-size:26px; font-weight:700; } .label { color:var(--secondary-text-color); font-size:13px; margin-top:4px; }
-        .toolbar { display:grid; grid-template-columns:minmax(180px,1fr) minmax(160px,220px) minmax(180px,240px); gap:10px; }
+        .toolbar { display:grid; grid-template-columns:minmax(180px,1fr) minmax(160px,220px) minmax(180px,240px) auto; gap:10px; }
         .search,.filter,.domain-filter { width:100%; padding:13px 15px; color:var(--primary-text-color); font:inherit; outline:none; background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:14px; }
         .area { margin-top:22px; } .area-title { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; padding:10px 12px; border:1px solid var(--divider-color); border-radius:12px; background:var(--card-background-color); color:var(--primary-text-color); font:inherit; font-size:16px; font-weight:650; text-align:left; cursor:pointer; }
         .area-title .area-name { display:flex; align-items:center; gap:9px; min-width:0; } .chevron { color:var(--secondary-text-color); transition:transform .15s ease; } .area-title[aria-expanded="true"] .chevron { transform:rotate(90deg); }
@@ -131,6 +136,8 @@ class HaremoteLabPanel extends HTMLElement {
         .state { background:var(--secondary-background-color); border-radius:999px; padding:6px 10px; font-size:13px; white-space:nowrap; }
         button { border:0; border-radius:10px; padding:8px 13px; font:inherit; font-size:13px; font-weight:600; color:var(--text-primary-color, var(--primary-text-color)); background:var(--primary-color); cursor:pointer; }
         button[disabled] { opacity:.55; cursor:wait; }
+        .favorite { min-width:38px; padding:7px 10px; font-size:19px; line-height:1; background:var(--secondary-background-color); color:var(--secondary-text-color); }
+        .favorite.active { color:var(--warning-color, #d99b24); }
         .empty { color:var(--secondary-text-color); padding:22px 4px; }
         .note,.message { color:var(--secondary-text-color); font-size:12px; margin-top:16px; min-height:18px; }
         @media(max-width:600px) { .wrap{padding:20px 14px 36px}.stats{gap:8px}.stat{padding:12px}.num{font-size:21px}.toolbar{grid-template-columns:1fr}.entity{align-items:flex-start;flex-direction:column}.right{justify-content:flex-start}.state{font-size:12px} }
@@ -149,6 +156,7 @@ class HaremoteLabPanel extends HTMLElement {
             <option value="controllable" ${this._domainFilter === "controllable" ? "selected" : ""}>Solo controllabili</option>
             ${[...domains].sort((a, b) => (domainLabels[a] || a).localeCompare(domainLabels[b] || b)).map((domain) => `<option value="${esc(domain)}" ${this._domainFilter === domain ? "selected" : ""}>${esc(domainLabels[domain] || domain.replaceAll("_", " "))}</option>`).join("")}
           </select>
+          <button class="favorites-toggle ${this._favoritesOnly ? "active" : ""}" type="button" aria-pressed="${this._favoritesOnly}">★ Preferiti</button>
           <select class="filter" aria-label="Filtra per stanza">
             <option value="all" ${this._areaFilter === "all" ? "selected" : ""}>Tutte le stanze</option>
             ${areaOptions}
@@ -179,6 +187,19 @@ class HaremoteLabPanel extends HTMLElement {
     this.shadowRoot.querySelector(".filter").addEventListener("change", (event) => {
       this._areaFilter = event.target.value;
       this.render();
+    });
+    this.shadowRoot.querySelector(".favorites-toggle").addEventListener("click", () => {
+      this._favoritesOnly = !this._favoritesOnly;
+      this.render();
+    });
+    this.shadowRoot.querySelectorAll("button[data-favorite]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const entityId = button.dataset.favorite;
+        if (this._favorites.has(entityId)) this._favorites.delete(entityId);
+        else this._favorites.add(entityId);
+        try { localStorage.setItem("haremotelab-favorites", JSON.stringify([...this._favorites])); } catch (_) { /* storage non disponibile */ }
+        this.render();
+      });
     });
     this.shadowRoot.querySelectorAll("button[data-area-toggle]").forEach((button) => {
       button.addEventListener("click", () => {
