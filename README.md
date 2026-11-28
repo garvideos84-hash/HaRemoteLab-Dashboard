@@ -4,7 +4,7 @@
 
 HaremoteLab è un progetto in italiano per estendere Home Assistant con una dashboard smart home responsive e funzioni di controllo sicuro.
 
-> **Stato del progetto: anteprima iniziale.** La prima schermata dedicata è in sola lettura e mostra le entità già presenti in Home Assistant. Il progetto non è ancora una versione stabile.
+> **Stato del progetto: anteprima in sviluppo.** La dashboard legge le entità da Home Assistant e include filtri, preferiti, statistiche e comandi per dispositivi supportati. Le funzioni dipendono dalle capacità delle singole entità.
 
 ## Installazione
 
@@ -22,10 +22,13 @@ Repository: `https://github.com/garvideos84-hash/HaRemoteLab-Dashboard`
 - Configurazione dell'integrazione.
 - Pannello dedicato nella barra laterale di Home Assistant.
 - Conteggio delle entità e delle categorie.
-- Elenco delle entità e ricerca per nome, ID o dominio.
-- API WebSocket in sola lettura per snapshot delle entità.
+- Elenco delle entità raggruppato per area/stanza, con ricerca e filtri.
+- Preferiti e riepilogo di luci accese, interruttori attivi e entità non disponibili.
+- Comandi per luci, interruttori e helper.
+- Controlli per temperatura e modalità clima, apertura/arresto/chiusura e posizione delle coperture, se supportati.
+- API WebSocket per snapshot delle entità.
 
-**Questa versione non controlla ancora luci, prese o altri dispositivi.** Assistente AI, automazioni avanzate e visualizzazione 3D sono ancora da sviluppare.
+Assistente AI, automazioni proattive e visualizzazione 3D sono ancora da sviluppare.
 
 ## Principi
 
