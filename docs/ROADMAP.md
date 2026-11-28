@@ -53,4 +53,5 @@
 - [x] Modalità famiglia/ospiti semplificata; i permessi restano gestiti da Home Assistant.
 - [x] Avvisi per entità non disponibili/sconosciute, senza attribuire cause non verificate.
 - [x] Promemoria aggiornamenti tramite entità `update.*` quando esposte da Home Assistant.
+- [x] Pannello attività recente con gli ultimi cambiamenti di stato delle 24 ore.
 - [ ] Promemoria di riconfigurazione integrazioni basati su indicazioni attendibili di Home Assistant.
