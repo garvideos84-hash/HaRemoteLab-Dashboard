@@ -1,0 +1,16 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configura HaremoteLab",
+        "description": "Aggiungi l'integrazione HaremoteLab a Home Assistant.",
+        "data": {
+          "name": "Nome"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "HaremoteLab è già configurato."
+    }
+  }
+}
