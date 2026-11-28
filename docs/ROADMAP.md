@@ -20,12 +20,11 @@
 
 ## Phase 3 — Dashboard MVP
 
-- [x] Responsive sidebar panel
-- [x] Entity counts and search
+- [x] First responsive sidebar panel
+- [x] Show entity counts and domain count
+- [x] Search entities by name, ID, or domain
+- [ ] Rooms, areas, and entity cards
 - [x] Controls for lights, switches, and input booleans
-- [x] Group entities by Home Assistant area
-- [x] Filter entities by area
-- [ ] Room-specific visual cards and icons
 - [ ] Dedicated live state updates and accessible controls
 
 ## Phase 4 — Advanced capabilities

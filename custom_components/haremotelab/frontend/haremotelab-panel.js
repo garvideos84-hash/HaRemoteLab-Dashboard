@@ -6,6 +6,7 @@ class HaremoteLabPanel extends HTMLElement {
     this._actionMessage = "";
     this._busy = new Set();
     this._areaFilter = "all";
+    this._collapsedAreas = new Set();
   }
 
   set hass(hass) {
@@ -98,7 +99,8 @@ class HaremoteLabPanel extends HTMLElement {
         .stat { padding:17px; } .num { font-size:26px; font-weight:700; } .label { color:var(--secondary-text-color); font-size:13px; margin-top:4px; }
         .toolbar { display:grid; grid-template-columns:1fr minmax(180px,260px); gap:10px; }
         .search,.filter { width:100%; padding:13px 15px; color:var(--primary-text-color); font:inherit; outline:none; }
-        .area { margin-top:22px; } .area-title { display:flex; align-items:center; justify-content:space-between; margin:0 2px 10px; font-size:17px; font-weight:650; }
+        .area { margin-top:22px; } .area-title { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; padding:10px 12px; border:1px solid var(--divider-color); border-radius:12px; background:var(--card-background-color); color:var(--primary-text-color); font:inherit; font-size:16px; font-weight:650; text-align:left; cursor:pointer; }
+        .area-title .area-name { display:flex; align-items:center; gap:9px; min-width:0; } .chevron { color:var(--secondary-text-color); transition:transform .15s ease; } .area-title[aria-expanded="true"] .chevron { transform:rotate(90deg); }
         .count { color:var(--secondary-text-color); font-size:12px; font-weight:400; }
         .list { display:grid; gap:9px; }
         .entity { padding:13px 15px; display:flex; justify-content:space-between; gap:14px; align-items:center; }
@@ -128,8 +130,8 @@ class HaremoteLabPanel extends HTMLElement {
         </div>
         <div class="message" role="status" aria-live="polite">${esc(this._actionMessage)}</div>
         ${groups.size ? [...groups.entries()].map(([areaName, items]) => `
-          <section class="area"><h2 class="area-title"><span>${esc(areaName)}</span><span class="count">${items.length} entità</span></h2>
-            <div class="list">${items.map(renderEntity).join("")}</div>
+          <section class="area"><button class="area-title" type="button" data-area-toggle="${esc(areaName)}" aria-expanded="${!this._collapsedAreas.has(areaName)}"><span class="area-name"><span class="chevron">›</span><span>${esc(areaName)}</span></span><span class="count">${items.length} entità</span></button>
+            ${this._collapsedAreas.has(areaName) ? "" : `<div class="list">${items.map(renderEntity).join("")}</div>`}
           </section>`).join("") : '<div class="empty">Nessuna entità trovata. Puoi assegnare le entità alle stanze in Home Assistant.</div>'}
         ${filtered.length > 150 ? '<p class="note">Mostrate le prime 150 entità. Usa la ricerca o il filtro per restringere i risultati.</p>' : ""}
         <p class="note">Le stanze e le assegnazioni provengono da Home Assistant. I comandi sono disponibili per luci, interruttori e helper.</p>
@@ -146,6 +148,14 @@ class HaremoteLabPanel extends HTMLElement {
     this.shadowRoot.querySelector(".filter").addEventListener("change", (event) => {
       this._areaFilter = event.target.value;
       this.render();
+    });
+    this.shadowRoot.querySelectorAll("button[data-area-toggle]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const areaName = button.dataset.areaToggle;
+        if (this._collapsedAreas.has(areaName)) this._collapsedAreas.delete(areaName);
+        else this._collapsedAreas.add(areaName);
+        this.render();
+      });
     });
     this.shadowRoot.querySelectorAll("button[data-entity]").forEach((button) => {
       button.addEventListener("click", () => {
