@@ -5,6 +5,7 @@ class HaremoteLabPanel extends HTMLElement {
     this._filter = "";
     this._actionMessage = "";
     this._busy = new Set();
+    this._areaFilter = "all";
   }
 
   set hass(hass) {
@@ -35,22 +36,54 @@ class HaremoteLabPanel extends HTMLElement {
 
   render() {
     if (!this._hass) return;
-    const states = Object.values(this._hass.states || {});
+    const hass = this._hass;
+    const states = Object.values(hass.states || {});
+    const areas = Object.values(hass.areas || {}).sort((a, b) => a.name.localeCompare(b.name));
+    const entities = hass.entities || {};
+    const devices = hass.devices || {};
     const query = this._filter.trim().toLowerCase();
-    const filtered = states
-      .filter((item) => {
-        const name = item.attributes?.friendly_name || item.entity_id;
-        return !query || item.entity_id.toLowerCase().includes(query) ||
-          String(name).toLowerCase().includes(query) ||
-          item.entity_id.split(".")[0].includes(query);
-      })
-      .sort((a, b) => a.entity_id.localeCompare(b.entity_id));
-    const domains = new Set(states.map((item) => item.entity_id.split(".")[0]));
-    const shown = filtered.slice(0, 100);
     const controllable = new Set(["light", "switch", "input_boolean"]);
     const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[char]);
+
+    const enriched = states.map((item) => {
+      const registry = entities[item.entity_id];
+      const device = registry?.device_id ? devices[registry.device_id] : null;
+      const areaId = registry?.area_id || device?.area_id || null;
+      const area = areas.find((entry) => entry.area_id === areaId);
+      return { item, areaId, areaName: area?.name || "Non assegnate" };
+    });
+
+    const filtered = enriched.filter(({ item, areaName }) => {
+      const name = item.attributes?.friendly_name || item.entity_id;
+      const matchesText = !query || item.entity_id.toLowerCase().includes(query) ||
+        String(name).toLowerCase().includes(query) ||
+        item.entity_id.split(".")[0].includes(query) ||
+        areaName.toLowerCase().includes(query);
+      const matchesArea = this._areaFilter === "all" ||
+        (this._areaFilter === "unassigned" ? !itemAreaId(item, entities, devices) :
+          itemAreaId(item, entities, devices) === this._areaFilter);
+      return matchesText && matchesArea;
+    }).sort((a, b) => a.areaName.localeCompare(b.areaName) || a.item.entity_id.localeCompare(b.item.entity_id));
+
+    const domains = new Set(states.map((item) => item.entity_id.split(".")[0]));
+    const shown = filtered.slice(0, 150);
+    const groups = new Map();
+    for (const entry of shown) {
+      if (!groups.has(entry.areaName)) groups.set(entry.areaName, []);
+      groups.get(entry.areaName).push(entry.item);
+    }
+    const areaOptions = areas.map((area) => `<option value="${esc(area.area_id)}" ${this._areaFilter === area.area_id ? "selected" : ""}>${esc(area.name)}</option>`).join("");
+    const renderEntity = (item) => {
+      const name = item.attributes?.friendly_name || item.entity_id;
+      const unit = item.attributes?.unit_of_measurement || "";
+      const domain = item.entity_id.split(".")[0];
+      const canControl = controllable.has(domain) && ["on", "off"].includes(item.state);
+      const service = item.state === "on" ? "turn_off" : "turn_on";
+      const busy = this._busy.has(item.entity_id);
+      return `<article class="entity"><div class="identity"><div class="name">${esc(name)}</div><div class="id">${esc(item.entity_id)}</div></div><div class="right"><div class="state">${esc(item.state)} ${esc(unit)}</div>${canControl ? `<button data-entity="${esc(item.entity_id)}" data-domain="${esc(domain)}" data-service="${service}" ${busy ? "disabled" : ""}>${busy ? "Attendi…" : (item.state === "on" ? "Spegni" : "Accendi")}</button>` : ""}</div></article>`;
+    };
 
     this.shadowRoot.innerHTML = `
       <style>
@@ -61,52 +94,58 @@ class HaremoteLabPanel extends HTMLElement {
         h1 { margin:0; font-size:clamp(25px,4vw,34px); font-weight:650; }
         .sub { color:var(--secondary-text-color); margin-top:6px; }
         .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; }
-        .stat,.entity,.search { background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:14px; }
+        .stat,.entity,.search,.filter { background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:14px; }
         .stat { padding:17px; } .num { font-size:26px; font-weight:700; } .label { color:var(--secondary-text-color); font-size:13px; margin-top:4px; }
-        .search { width:100%; padding:13px 15px; color:var(--primary-text-color); font:inherit; outline:none; }
-        .list { display:grid; gap:9px; margin-top:14px; }
+        .toolbar { display:grid; grid-template-columns:1fr minmax(180px,260px); gap:10px; }
+        .search,.filter { width:100%; padding:13px 15px; color:var(--primary-text-color); font:inherit; outline:none; }
+        .area { margin-top:22px; } .area-title { display:flex; align-items:center; justify-content:space-between; margin:0 2px 10px; font-size:17px; font-weight:650; }
+        .count { color:var(--secondary-text-color); font-size:12px; font-weight:400; }
+        .list { display:grid; gap:9px; }
         .entity { padding:13px 15px; display:flex; justify-content:space-between; gap:14px; align-items:center; }
-        .name { font-weight:600; overflow-wrap:anywhere; } .id { color:var(--secondary-text-color); font-size:12px; margin-top:4px; }
+        .identity { min-width:0; } .name { font-weight:600; overflow-wrap:anywhere; } .id { color:var(--secondary-text-color); font-size:12px; margin-top:4px; overflow-wrap:anywhere; }
         .right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
         .state { background:var(--secondary-background-color); border-radius:999px; padding:6px 10px; font-size:13px; white-space:nowrap; }
         button { border:0; border-radius:10px; padding:8px 13px; font:inherit; font-size:13px; font-weight:600; color:var(--text-primary-color, var(--primary-text-color)); background:var(--primary-color); cursor:pointer; }
         button[disabled] { opacity:.55; cursor:wait; }
         .empty { color:var(--secondary-text-color); padding:22px 4px; }
-        .note { color:var(--secondary-text-color); font-size:12px; margin-top:16px; }
-        .message { margin:12px 0; color:var(--secondary-text-color); font-size:13px; min-height:18px; }
-        @media(max-width:600px) { .wrap{padding:20px 14px 36px}.stats{gap:8px}.stat{padding:12px}.num{font-size:21px}.entity{align-items:flex-start; flex-direction:column}.right{justify-content:flex-start}.state{font-size:12px} }
+        .note,.message { color:var(--secondary-text-color); font-size:12px; margin-top:16px; min-height:18px; }
+        @media(max-width:600px) { .wrap{padding:20px 14px 36px}.stats{gap:8px}.stat{padding:12px}.num{font-size:21px}.toolbar{grid-template-columns:1fr}.entity{align-items:flex-start;flex-direction:column}.right{justify-content:flex-start}.state{font-size:12px} }
       </style>
       <main class="wrap">
         <header><div><h1>HaremoteLab</h1><div class="sub">La tua casa, sotto controllo.</div></div></header>
         <section class="stats">
           <div class="stat"><div class="num">${states.length}</div><div class="label">Entità disponibili</div></div>
-          <div class="stat"><div class="num">${domains.size}</div><div class="label">Categorie</div></div>
+          <div class="stat"><div class="num">${areas.length}</div><div class="label">Aree configurate</div></div>
           <div class="stat"><div class="num">${filtered.length}</div><div class="label">Risultati</div></div>
         </section>
-        <input class="search" type="search" placeholder="Cerca per nome, entità o categoria…" value="${esc(this._filter)}" aria-label="Cerca entità">
+        <div class="toolbar">
+          <input class="search" type="search" placeholder="Cerca per nome, entità o stanza…" value="${esc(this._filter)}" aria-label="Cerca entità">
+          <select class="filter" aria-label="Filtra per stanza">
+            <option value="all" ${this._areaFilter === "all" ? "selected" : ""}>Tutte le stanze</option>
+            ${areaOptions}
+            <option value="unassigned" ${this._areaFilter === "unassigned" ? "selected" : ""}>Non assegnate</option>
+          </select>
+        </div>
         <div class="message" role="status" aria-live="polite">${esc(this._actionMessage)}</div>
-        <section class="list">
-          ${shown.length ? shown.map((item) => {
-            const name = item.attributes?.friendly_name || item.entity_id;
-            const unit = item.attributes?.unit_of_measurement || "";
-            const domain = item.entity_id.split(".")[0];
-            const canControl = controllable.has(domain) && ["on", "off"].includes(item.state);
-            const service = item.state === "on" ? "turn_off" : "turn_on";
-            const busy = this._busy.has(item.entity_id);
-            return `<article class="entity"><div><div class="name">${esc(name)}</div><div class="id">${esc(item.entity_id)}</div></div><div class="right"><div class="state">${esc(item.state)} ${esc(unit)}</div>${canControl ? `<button data-entity="${esc(item.entity_id)}" data-domain="${esc(domain)}" data-service="${service}" ${busy ? "disabled" : ""}>${busy ? "Attendi…" : (item.state === "on" ? "Spegni" : "Accendi")}</button>` : ""}</div></article>`;
-          }).join("") : '<div class="empty">Nessuna entità corrisponde alla ricerca.</div>'}
-        </section>
-        ${filtered.length > 100 ? '<p class="note">Mostrate le prime 100 entità. Usa la ricerca per restringere i risultati.</p>' : ""}
-        <p class="note">I comandi sono disponibili per luci, interruttori e helper. Home Assistant gestisce autorizzazioni ed esecuzione.</p>
+        ${groups.size ? [...groups.entries()].map(([areaName, items]) => `
+          <section class="area"><h2 class="area-title"><span>${esc(areaName)}</span><span class="count">${items.length} entità</span></h2>
+            <div class="list">${items.map(renderEntity).join("")}</div>
+          </section>`).join("") : '<div class="empty">Nessuna entità trovata. Puoi assegnare le entità alle stanze in Home Assistant.</div>'}
+        ${filtered.length > 150 ? '<p class="note">Mostrate le prime 150 entità. Usa la ricerca o il filtro per restringere i risultati.</p>' : ""}
+        <p class="note">Le stanze e le assegnazioni provengono da Home Assistant. I comandi sono disponibili per luci, interruttori e helper.</p>
       </main>`;
-    const search = this.shadowRoot.querySelector("input");
+    const search = this.shadowRoot.querySelector(".search");
     search.addEventListener("input", (event) => {
       this._filter = event.target.value;
       const cursor = event.target.selectionStart;
       this.render();
-      const next = this.shadowRoot.querySelector("input");
+      const next = this.shadowRoot.querySelector(".search");
       next.focus();
       next.setSelectionRange(cursor, cursor);
+    });
+    this.shadowRoot.querySelector(".filter").addEventListener("change", (event) => {
+      this._areaFilter = event.target.value;
+      this.render();
     });
     this.shadowRoot.querySelectorAll("button[data-entity]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -115,6 +154,13 @@ class HaremoteLabPanel extends HTMLElement {
     });
   }
 }
+
+function itemAreaId(item, entities, devices) {
+  const registry = entities[item.entity_id];
+  const device = registry?.device_id ? devices[registry.device_id] : null;
+  return registry?.area_id || device?.area_id || null;
+}
+
 if (!customElements.get("haremotelab-panel")) {
   customElements.define("haremotelab-panel", HaremoteLabPanel);
 }
