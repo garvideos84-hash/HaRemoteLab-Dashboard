@@ -94,6 +94,10 @@ class HaremoteLabPanel extends HTMLElement {
     }).sort((a, b) => a.areaName.localeCompare(b.areaName) || a.item.entity_id.localeCompare(b.item.entity_id));
 
     const domains = new Set(states.map((item) => item.entity_id.split(".")[0]));
+    const activeLights = states.filter((item) => item.entity_id.startsWith("light.") && item.state === "on").length;
+    const activeSwitches = states.filter((item) => ["switch.", "input_boolean."].some((prefix) => item.entity_id.startsWith(prefix)) && item.state === "on").length;
+    const unavailableCount = states.filter((item) => item.state === "unavailable" || item.state === "unknown").length;
+    const favoriteCount = states.filter((item) => this._favorites.has(item.entity_id)).length;
     const shown = filtered.slice(0, 150);
     const groups = new Map();
     for (const entry of shown) {
@@ -121,9 +125,9 @@ class HaremoteLabPanel extends HTMLElement {
         header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:22px; }
         h1 { margin:0; font-size:clamp(25px,4vw,34px); font-weight:650; }
         .sub { color:var(--secondary-text-color); margin-top:6px; }
-        .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; }
+        .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:20px 0; }
         .stat,.entity { background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:14px; }
-        .stat { padding:17px; } .num { font-size:26px; font-weight:700; } .label { color:var(--secondary-text-color); font-size:13px; margin-top:4px; }
+        .stat { padding:17px; } .num { font-size:26px; font-weight:700; } .label { color:var(--secondary-text-color); font-size:13px; margin-top:4px; } .stat-detail { color:var(--secondary-text-color); font-size:11px; margin-top:5px; }
         .toolbar { display:grid; grid-template-columns:minmax(180px,1fr) minmax(160px,220px) minmax(180px,240px) auto; gap:10px; }
         .search,.filter,.domain-filter { width:100%; padding:13px 15px; color:var(--primary-text-color); font:inherit; outline:none; background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:14px; }
         .area { margin-top:22px; } .area-title { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; padding:10px 12px; border:1px solid var(--divider-color); border-radius:12px; background:var(--card-background-color); color:var(--primary-text-color); font:inherit; font-size:16px; font-weight:650; text-align:left; cursor:pointer; }
@@ -140,14 +144,17 @@ class HaremoteLabPanel extends HTMLElement {
         .favorite.active { color:var(--warning-color, #d99b24); }
         .empty { color:var(--secondary-text-color); padding:22px 4px; }
         .note,.message { color:var(--secondary-text-color); font-size:12px; margin-top:16px; min-height:18px; }
-        @media(max-width:600px) { .wrap{padding:20px 14px 36px}.stats{gap:8px}.stat{padding:12px}.num{font-size:21px}.toolbar{grid-template-columns:1fr}.entity{align-items:flex-start;flex-direction:column}.right{justify-content:flex-start}.state{font-size:12px} }
+        @media(max-width:760px) { .stats{grid-template-columns:repeat(2,minmax(0,1fr));} }\n        @media(max-width:600px) { .wrap{padding:20px 14px 36px}.stats{gap:8px}.stat{padding:12px}.num{font-size:21px}.toolbar{grid-template-columns:1fr}.entity{align-items:flex-start;flex-direction:column}.right{justify-content:flex-start}.state{font-size:12px} }
       </style>
       <main class="wrap">
         <header><div><h1>HaremoteLab</h1><div class="sub">La tua casa, sotto controllo.</div></div></header>
         <section class="stats">
           <div class="stat"><div class="num">${states.length}</div><div class="label">Entità disponibili</div></div>
           <div class="stat"><div class="num">${areas.length}</div><div class="label">Aree configurate</div></div>
-          <div class="stat"><div class="num">${filtered.length}</div><div class="label">Risultati</div></div>
+          <div class="stat"><div class="num">${activeLights}</div><div class="label">Luci accese</div><div class="stat-detail">In questo momento</div></div>
+          <div class="stat"><div class="num">${activeSwitches}</div><div class="label">Interruttori attivi</div><div class="stat-detail">Switch e helper</div></div>
+          <div class="stat"><div class="num">${unavailableCount}</div><div class="label">Non disponibili</div><div class="stat-detail">Entità da verificare</div></div>
+          <div class="stat"><div class="num">${favoriteCount}</div><div class="label">Preferiti</div><div class="stat-detail">${filtered.length} risultati filtrati</div></div>
         </section>
         <div class="toolbar">
           <input class="search" type="search" placeholder="Cerca per nome, entità o stanza…" value="${esc(this._filter)}" aria-label="Cerca entità">
