@@ -2,43 +2,37 @@
 
 [![Apri in Home Assistant e aggiungi HaremoteLab a HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=garvideos84-hash&repository=HaRemoteLab-Dashboard&category=integration)
 
-HaremoteLab è un progetto **in italiano** per estendere Home Assistant con una dashboard smart home responsive e funzioni di controllo sicuro.
+HaremoteLab è un progetto in italiano per estendere Home Assistant con una dashboard smart home responsive e funzioni di controllo sicuro.
 
-> **Stato del progetto: sviluppo iniziale.** L'integrazione contiene lo scheletro HACS, il flusso di configurazione e un'API WebSocket in sola lettura per l'elenco delle entità. Non è ancora una versione stabile né un prodotto pronto per l'uso quotidiano.
+> **Stato del progetto: anteprima iniziale.** La prima schermata dedicata è in sola lettura e mostra le entità già presenti in Home Assistant. Il progetto non è ancora una versione stabile.
 
-## Installazione rapida
+## Installazione
 
-Il pulsante qui sopra apre la tua istanza Home Assistant e precompila il dialogo per aggiungere questo repository a HACS.
-
-1. Assicurati di avere **HACS installato e funzionante**.
-2. Premi **Apri in Home Assistant** qui sopra e conferma l'aggiunta del repository.
-3. In HACS apri **Integrazioni**, cerca **HaremoteLab** e installalo.
+1. Assicurati di avere HACS installato.
+2. Premi il pulsante qui sopra e conferma l'aggiunta del repository.
+3. In HACS apri Integrazioni, cerca HaremoteLab e installalo.
 4. Riavvia Home Assistant.
-5. Vai in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**, cerca **HaremoteLab** e completa la configurazione.
+5. Vai in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**, cerca HaremoteLab e completa la configurazione.
+6. Dopo il riavvio, apri **HaremoteLab** dalla barra laterale.
 
-Se il pulsante non apre Home Assistant, puoi aggiungere il repository manualmente in HACS:
-
-- **Repository:** `https://github.com/garvideos84-hash/HaRemoteLab-Dashboard`
-- **Categoria:** Integrazione
-
-**Nota:** il pulsante aggiunge il repository a HACS; non installa né configura l'integrazione senza la conferma dell'utente. HACS deve essere già presente. Per ora non è disponibile un add-on Home Assistant separato.
+Repository: `https://github.com/garvideos84-hash/HaRemoteLab-Dashboard`
 
 ## Funzionalità presenti
 
-- Flusso di configurazione dell'integrazione.
-- Comando WebSocket `haremotelab/entities` per ottenere uno snapshot in sola lettura delle entità e dei relativi stati.
-- Filtro opzionale per dominio.
-- Test di base e workflow di validazione automatica nel repository.
+- Configurazione dell'integrazione.
+- Pannello dedicato nella barra laterale di Home Assistant.
+- Conteggio delle entità e delle categorie.
+- Elenco delle entità e ricerca per nome, ID o dominio.
+- API WebSocket in sola lettura per snapshot delle entità.
 
-Il controllo dei dispositivi, la dashboard dedicata, l'assistente AI e la visualizzazione 3D sono attività future: non sono ancora implementate.
+**Questa versione non controlla ancora luci, prese o altri dispositivi.** Assistente AI, automazioni avanzate e visualizzazione 3D sono ancora da sviluppare.
 
-## Principi di progetto
+## Principi
 
-- Home Assistant rimane la fonte autorevole per dispositivi, entità, stati, servizi, automazioni e autorizzazioni.
-- Le azioni di controllo dovranno essere esplicite, validate e rispettare i permessi di Home Assistant.
-- Non inserire mai token, password o configurazioni personali nel repository.
-- L'uso di servizi AI cloud sarà facoltativo e accompagnato da informazioni chiare sui dati condivisi.
-- Prima un MVP funzionante, poi funzioni avanzate come AI proattiva e visualizzazione 3D.
+- Home Assistant resta la fonte autorevole per dispositivi, entità, stati, servizi, automazioni e autorizzazioni.
+- Le future azioni di controllo saranno esplicite e validate.
+- Non inserire token, password o configurazioni personali nel repository.
+- L'uso di servizi AI cloud sarà facoltativo e documentato.
 
 ## Documentazione
 
@@ -46,7 +40,3 @@ Il controllo dei dispositivi, la dashboard dedicata, l'assistente AI e la visual
 - [Roadmap](docs/ROADMAP.md)
 - [API WebSocket](docs/WEBSOCKET_API.md)
 - [Test](docs/TESTING.md)
-
-## Sviluppo
-
-I contributi e le segnalazioni sono benvenuti. Prima di aprire una segnalazione, indica la versione di Home Assistant, la versione di HaremoteLab e gli eventuali messaggi di errore, senza includere token o dati sensibili.
