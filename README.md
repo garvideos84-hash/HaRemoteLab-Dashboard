@@ -1,6 +1,6 @@
 # HaRemoteLab
 
-[![Versione 0.6.0](https://img.shields.io/badge/versione-0.10.2-176b68)](https://github.com/garvideos84-hash/HaRemoteLab-Dashboard/releases)
+[![Versione 0.6.0](https://img.shields.io/badge/versione-0.10.3-176b68)](https://github.com/garvideos84-hash/HaRemoteLab-Dashboard/releases)
 
 [![Apri in Home Assistant e aggiungi HaRemoteLab a HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=garvideos84-hash&repository=HaRemoteLab-Dashboard&category=integration)
 
@@ -30,6 +30,8 @@ Repository: `https://github.com/garvideos84-hash/HaRemoteLab-Dashboard`
 - Preferiti e riepilogo di luci accese, interruttori attivi e entità non disponibili.
 - Comandi per luci, interruttori e helper; regolazione della luminosità delle luci e della velocità dei ventilatori compatibili.
 - Controlli per temperatura e modalità clima, apertura/arresto/chiusura e posizione delle coperture, se supportati.
+- Avvisi per entità non disponibili/sconosciute e aggiornamenti esposti da Home Assistant.
+- Modalità famiglia/ospiti semplificata con controlli più grandi; i permessi restano gestiti da Home Assistant.
 - API WebSocket per snapshot delle entità.
 
 Assistente AI, automazioni proattive e visualizzazione 3D sono ancora da sviluppare.

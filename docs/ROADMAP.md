@@ -47,3 +47,10 @@
 - [x] Regolazione entità number/input_number e scelta opzioni select/input_select.
 - [x] Indicatore batterie scariche (soglia 20%) basato su sensori batteria di Home Assistant, con filtro rapido cliccabile.
 - [x] Prima panoramica energia e potenza dai sensori Home Assistant, senza aggregazioni ambigue.
+
+
+## Phase 5 — Everyday usability
+- [x] Modalità famiglia/ospiti semplificata; i permessi restano gestiti da Home Assistant.
+- [x] Avvisi per entità non disponibili/sconosciute, senza attribuire cause non verificate.
+- [x] Promemoria aggiornamenti tramite entità `update.*` quando esposte da Home Assistant.
+- [ ] Promemoria di riconfigurazione integrazioni basati su indicazioni attendibili di Home Assistant.
