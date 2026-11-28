@@ -39,3 +39,4 @@
 - [ ] Proactive suggestions and notifications
 - [ ] Energy and security views
 - [ ] Optional 3D floor plans
+- [x] Controllo umidificatori: accensione/spegnimento, modalità e umidità obiettivo.
