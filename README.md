@@ -1,6 +1,6 @@
 # HaRemoteLab
 
-[![Versione 0.6.0](https://img.shields.io/badge/versione-0.6.0-176b68)](https://github.com/garvideos84-hash/HaRemoteLab-Dashboard/releases)
+[![Versione 0.6.0](https://img.shields.io/badge/versione-0.6.1-176b68)](https://github.com/garvideos84-hash/HaRemoteLab-Dashboard/releases)
 
 [![Apri in Home Assistant e aggiungi HaRemoteLab a HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=garvideos84-hash&repository=HaRemoteLab-Dashboard&category=integration)
 
@@ -22,7 +22,8 @@ Repository: `https://github.com/garvideos84-hash/HaRemoteLab-Dashboard`
 ## Funzionalità presenti
 
 - Configurazione dell'integrazione.
-- Pannello dedicato nella barra laterale di Home Assistant, con interfaccia grafica rinnovata e riepilogo visuale.
+- Pannello dedicato nella barra laterale di Home Assistant, con interfaccia grafica rinnovata, riepilogo visuale e scelta del colore.
+- Sei temi colore selezionabili dall'utente, salvati nel browser in uso.
 - Conteggio delle entità e delle categorie.
 - Elenco delle entità raggruppato per area/stanza, con ricerca e filtri.
 - Preferiti e riepilogo di luci accese, interruttori attivi e entità non disponibili.
