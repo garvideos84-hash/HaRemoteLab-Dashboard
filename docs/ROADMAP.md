@@ -46,3 +46,4 @@
 - [x] Attivazione manuale entità button e input_button tramite pulsante dedicato.
 - [x] Regolazione entità number/input_number e scelta opzioni select/input_select.
 - [x] Indicatore batterie scariche (soglia 20%) basato su sensori batteria di Home Assistant, con filtro rapido cliccabile.
+- [x] Prima panoramica energia e potenza dai sensori Home Assistant, senza aggregazioni ambigue.
