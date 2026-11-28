@@ -12,6 +12,7 @@ services:
       - "127.0.0.1:8089:8000"
     networks:
       - account-internal
+      - account-edge
     read_only: true
     tmpfs:
       - /tmp
@@ -49,6 +50,9 @@ networks:
   account-internal:
     name: haremotelab-account-internal
     internal: true
+  account-edge:
+    name: haremotelab-account-edge
+    driver: bridge
 
 volumes:
   account_postgres_data:
