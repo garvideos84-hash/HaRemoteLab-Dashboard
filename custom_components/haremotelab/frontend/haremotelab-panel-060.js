@@ -1,0 +1,325 @@
+class HaremoteLabPanel extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._filter = "";
+    this._actionMessage = "";
+    this._busy = new Set();
+    this._areaFilter = "all";
+    this._collapsedAreas = new Set();
+    this._domainFilter = "all";
+    this._favoritesOnly = false;
+    try { this._favorites = new Set(JSON.parse(localStorage.getItem("haremotelab-favorites") || "[]")); }
+    catch (_) { this._favorites = new Set(); }
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this.render();
+  }
+
+  set narrow(value) {
+    this._narrow = value;
+    this.render();
+  }
+
+  async _control(entityId, domain, service) {
+    if (!this._hass || this._busy.has(entityId)) return;
+    this._busy.add(entityId);
+    this._actionMessage = "Invio comando in corso…";
+    this.render();
+    try {
+      await this._hass.callService(domain, service, {}, { entity_id: entityId });
+      this._actionMessage = "Comando inviato a Home Assistant.";
+    } catch (error) {
+      this._actionMessage = "Comando non riuscito: " + (error?.message || "errore Home Assistant");
+    } finally {
+      this._busy.delete(entityId);
+      this.render();
+    }
+  }
+
+  async _setClimateMode(entityId, hvacMode) {
+    if (!this._hass || this._busy.has(entityId)) return;
+    this._busy.add(entityId);
+    this._actionMessage = "Aggiornamento modalità clima…";
+    this.render();
+    try {
+      await this._hass.callService("climate", "set_hvac_mode", { entity_id: entityId, hvac_mode: hvacMode });
+      this._actionMessage = "Modalità clima aggiornata.";
+    } catch (error) {
+      this._actionMessage = "Modifica non riuscita: " + (error?.message || "errore Home Assistant");
+    } finally {
+      this._busy.delete(entityId);
+      this.render();
+    }
+  }
+
+  async _setCoverPosition(entityId, position) {
+    if (!this._hass || this._busy.has(entityId)) return;
+    this._busy.add(entityId);
+    this._actionMessage = "Regolazione copertura…";
+    this.render();
+    try {
+      await this._hass.callService("cover", "set_cover_position", { entity_id: entityId, position });
+      this._actionMessage = "Posizione copertura aggiornata.";
+    } catch (error) {
+      this._actionMessage = "Modifica non riuscita: " + (error?.message || "errore Home Assistant");
+    } finally {
+      this._busy.delete(entityId);
+      this.render();
+    }
+  }
+
+  async _setTemperature(entityId, temperature) {
+    if (!this._hass || this._busy.has(entityId)) return;
+    this._busy.add(entityId);
+    this._actionMessage = "Aggiornamento temperatura in corso…";
+    this.render();
+    try {
+      await this._hass.callService("climate", "set_temperature", { entity_id: entityId, temperature });
+      this._actionMessage = "Temperatura impostata.";
+    } catch (error) {
+      this._actionMessage = "Modifica non riuscita: " + (error?.message || "errore Home Assistant");
+    } finally {
+      this._busy.delete(entityId);
+      this.render();
+    }
+  }
+
+  render() {
+    if (!this._hass) return;
+    const hass = this._hass;
+    const states = Object.values(hass.states || {});
+    const areas = Object.values(hass.areas || {}).sort((a, b) => a.name.localeCompare(b.name));
+    const entities = hass.entities || {};
+    const devices = hass.devices || {};
+    const query = this._filter.trim().toLowerCase();
+    const controllable = new Set(["light", "switch", "input_boolean"]);
+    const domainLabels = {
+      alarm_control_panel: "Allarmi", automation: "Automazioni", binary_sensor: "Sensori binari",
+      button: "Pulsanti", calendar: "Calendari", camera: "Telecamere", climate: "Clima",
+      cover: "Tapparelle e coperture", device_tracker: "Tracciamento dispositivi",
+      fan: "Ventilatori", humidifier: "Umidificatori", input_boolean: "Interruttori virtuali",
+      input_button: "Pulsanti virtuali", input_number: "Valori numerici", input_select: "Selettori",
+      light: "Luci", lock: "Serrature", media_player: "Lettori multimediali",
+      number: "Numeri", person: "Persone", remote: "Telecomandi", scene: "Scene",
+      script: "Script", select: "Selettori", sensor: "Sensori", siren: "Sirene",
+      switch: "Interruttori", timer: "Timer", vacuum: "Aspirapolvere", water_heater: "Scaldacqua"
+    };
+    const stateLabels = {
+      on: "Acceso", off: "Spento", unavailable: "Non disponibile",
+      unknown: "Sconosciuto", open: "Aperto", closed: "Chiuso",
+      opening: "In apertura", closing: "In chiusura", locked: "Bloccato",
+      unlocked: "Sbloccato", home: "A casa", not_home: "Fuori casa"
+    };
+    const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+
+    const enriched = states.map((item) => {
+      const registry = entities[item.entity_id];
+      const device = registry?.device_id ? devices[registry.device_id] : null;
+      const areaId = registry?.area_id || device?.area_id || null;
+      const area = areas.find((entry) => entry.area_id === areaId);
+      return { item, areaId, areaName: area?.name || "Non assegnate" };
+    });
+
+    const filtered = enriched.filter(({ item, areaName }) => {
+      const name = item.attributes?.friendly_name || item.entity_id;
+      const matchesFavorite = !this._favoritesOnly || this._favorites.has(item.entity_id);
+      const matchesText = !query || item.entity_id.toLowerCase().includes(query) ||
+        String(name).toLowerCase().includes(query) ||
+        item.entity_id.split(".")[0].includes(query) ||
+        areaName.toLowerCase().includes(query);
+      const matchesArea = this._areaFilter === "all" ||
+        (this._areaFilter === "unassigned" ? !itemAreaId(item, entities, devices) :
+          itemAreaId(item, entities, devices) === this._areaFilter);
+      const domain = item.entity_id.split(".")[0];
+      const matchesDomain = this._domainFilter === "all" ||
+        (this._domainFilter === "controllable" ? controllable.has(domain) && ["on", "off"].includes(item.state) : domain === this._domainFilter);
+      return matchesText && matchesArea && matchesDomain && matchesFavorite;
+    }).sort((a, b) => a.areaName.localeCompare(b.areaName) || a.item.entity_id.localeCompare(b.item.entity_id));
+
+    const domains = new Set(states.map((item) => item.entity_id.split(".")[0]));
+    const activeLights = states.filter((item) => item.entity_id.startsWith("light.") && item.state === "on").length;
+    const activeSwitches = states.filter((item) => ["switch.", "input_boolean."].some((prefix) => item.entity_id.startsWith(prefix)) && item.state === "on").length;
+    const unavailableCount = states.filter((item) => item.state === "unavailable" || item.state === "unknown").length;
+    const favoriteCount = states.filter((item) => this._favorites.has(item.entity_id)).length;
+    const shown = filtered.slice(0, 150);
+    const groups = new Map();
+    for (const entry of shown) {
+      if (!groups.has(entry.areaName)) groups.set(entry.areaName, []);
+      groups.get(entry.areaName).push(entry.item);
+    }
+    const areaOptions = areas.map((area) => `<option value="${esc(area.area_id)}" ${this._areaFilter === area.area_id ? "selected" : ""}>${esc(area.name)}</option>`).join("");
+    const renderEntity = (item) => {
+      const name = item.attributes?.friendly_name || item.entity_id;
+      const unit = item.attributes?.unit_of_measurement || "";
+      const domain = item.entity_id.split(".")[0];
+      const canControl = controllable.has(domain) && ["on", "off"].includes(item.state);
+      const service = item.state === "on" ? "turn_off" : "turn_on";
+      const busy = this._busy.has(item.entity_id);
+      const favorite = this._favorites.has(item.entity_id);
+      const stateLabel = stateLabels[item.state] || item.state.replaceAll("_", " ");
+      const isClimate = domain === "climate" && !["unavailable", "unknown"].includes(item.state);
+      const target = Number(item.attributes?.temperature);
+      const step = Number(item.attributes?.target_temp_step) || 0.5;
+      const min = Number(item.attributes?.min_temp);
+      const max = Number(item.attributes?.max_temp);
+      const down = Number.isFinite(target) ? Math.max(Number.isFinite(min) ? min : target - step, target - step) : null;
+      const up = Number.isFinite(target) ? Math.min(Number.isFinite(max) ? max : target + step, target + step) : null;
+      const isCover = domain === "cover" && !["unavailable", "unknown"].includes(item.state);
+      const position = Number(item.attributes?.current_position);
+      const hvacModes = Array.isArray(item.attributes?.hvac_modes) ? item.attributes.hvac_modes : [];
+      const currentMode = item.attributes?.hvac_mode || item.state;
+      const climateControls = isClimate ? `<div class="device-controls"><span class="state">Obiettivo: ${Number.isFinite(target) ? esc(target) + "°" : "—"}</span><button data-temp-entity="${esc(item.entity_id)}" data-temperature="${down}" ${busy || down === null || down === target ? "disabled" : ""}>−</button><button data-temp-entity="${esc(item.entity_id)}" data-temperature="${up}" ${busy || up === null || up === target ? "disabled" : ""}>+</button>${hvacModes.length ? `<select class="mode-select" data-climate-entity="${esc(item.entity_id)}" aria-label="Modalità clima" ${busy ? "disabled" : ""}>${hvacModes.map((mode) => `<option value="${esc(mode)}" ${mode === currentMode ? "selected" : ""}>${esc(mode.replaceAll("_", " "))}</option>`).join("")}</select>` : ""}</div>` : "";
+      const supportsPosition = isCover && Number.isFinite(position) && item.attributes?.supported_features !== undefined;
+      const coverControls = isCover ? `<div class="device-controls">${Number.isFinite(position) ? `<span class="state">${position}%</span>` : ""}<button data-entity="${esc(item.entity_id)}" data-domain="cover" data-service="open_cover" ${busy ? "disabled" : ""}>Apri</button><button data-entity="${esc(item.entity_id)}" data-domain="cover" data-service="stop_cover" ${busy ? "disabled" : ""}>Stop</button><button data-entity="${esc(item.entity_id)}" data-domain="cover" data-service="close_cover" ${busy ? "disabled" : ""}>Chiudi</button>${supportsPosition ? `<input class="position-input" type="range" min="0" max="100" step="1" value="${position}" data-cover-entity="${esc(item.entity_id)}" aria-label="Posizione copertura" ${busy ? "disabled" : ""}><span class="position-value">${position}%</span>` : ""}</div>` : "";
+      return `<article class="entity"><div class="identity"><div class="name">${esc(name)}</div><div class="id">${esc(item.entity_id)}</div></div><div class="right"><div class="state">${esc(stateLabel)} ${esc(unit)}</div><button class="favorite ${favorite ? "active" : ""}" type="button" data-favorite="${esc(item.entity_id)}" aria-label="${favorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"}" aria-pressed="${favorite}">${favorite ? "★" : "☆"}</button>${canControl ? `<button data-entity="${esc(item.entity_id)}" data-domain="${esc(domain)}" data-service="${service}" ${busy ? "disabled" : ""}>${busy ? "Attendi…" : (item.state === "on" ? "Spegni" : "Accendi")}</button>` : ""}${climateControls}${coverControls}</div></article>`;
+    };
+
+    this.shadowRoot.innerHTML = `
+      <style>
+        :host{display:block;color:var(--primary-text-color);background:var(--primary-background-color);min-height:100%;font-family:var(--primary-font-family,Arial,sans-serif)}
+        *{box-sizing:border-box}
+        .wrap{max-width:1320px;margin:0 auto;padding:30px 26px 56px}
+        .hero{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:22px;padding:30px;border-radius:24px;background:linear-gradient(125deg,#142c46 0%,#174b65 55%,#176b68 100%);color:#fff;box-shadow:0 16px 38px rgba(10,35,55,.18)}
+        .hero:after{content:"";position:absolute;width:270px;height:270px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:9%;top:-155px;box-shadow:0 0 0 32px rgba(255,255,255,.035),0 0 0 68px rgba(255,255,255,.025)}
+        .brand{position:relative;z-index:1;display:flex;align-items:center;gap:17px}
+        .brand-mark{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:rgba(255,255,255,.15);font-size:30px;border:1px solid rgba(255,255,255,.2)}
+        h1{margin:0;font-size:clamp(26px,4vw,36px);font-weight:750;letter-spacing:-.7px;color:#fff}
+        .sub{margin-top:7px;color:rgba(255,255,255,.78);font-size:14px}
+        .live{position:relative;z-index:1;display:flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.1);font-size:12px;white-space:nowrap}
+        .live-dot{width:8px;height:8px;border-radius:50%;background:#75e0a1;box-shadow:0 0 0 4px rgba(117,224,161,.15)}
+        .section-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:28px 2px 13px}
+        .section-heading h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.2px}
+        .section-heading span{font-size:12px;color:var(--secondary-text-color)}
+        .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0}
+        .stat{position:relative;min-width:0;display:flex;align-items:center;gap:14px;padding:18px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:18px;box-shadow:0 3px 12px rgba(0,0,0,.035)}
+        .stat-icon{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:14px;background:var(--secondary-background-color);font-size:21px}
+        .stat-copy{min-width:0}.num{font-size:27px;font-weight:760;line-height:1.05;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
+        .label{margin-top:6px;font-size:13px;font-weight:650}.stat-detail{margin-top:3px;color:var(--secondary-text-color);font-size:11px}
+        .toolbar-wrap{padding:15px;margin-top:24px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:18px}
+        .toolbar-title{font-size:15px;font-weight:700;margin:0 0 12px}
+        .toolbar{display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,210px) minmax(140px,180px) minmax(150px,200px);gap:10px}
+        .search,.filter,.domain-filter,.favorites-toggle{width:100%;min-width:0;padding:12px 14px;color:var(--primary-text-color);font:inherit;font-size:13px;outline:none;background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:12px}
+        .search:focus,.filter:focus,.domain-filter:focus{border-color:var(--primary-color);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary-color) 18%,transparent)}
+        .favorites-toggle{font-weight:650;cursor:pointer}.favorites-toggle.active{background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:var(--primary-color)}
+        .area{margin-top:24px}.area-title{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:13px 15px;border:1px solid var(--divider-color);border-radius:14px;background:var(--card-background-color);color:var(--primary-text-color);font:inherit;text-align:left;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.025)}
+        .area-name{display:flex;align-items:center;gap:11px;min-width:0;font-size:15px;font-weight:720}.room-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--secondary-background-color);font-size:17px}
+        .chevron{color:var(--secondary-text-color);font-size:20px;transition:transform .15s ease}.area-title[aria-expanded="true"] .chevron{transform:rotate(90deg)}
+        .count{color:var(--secondary-text-color);font-size:12px;font-weight:500;white-space:nowrap}
+        .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+        .entity{min-width:0;padding:14px 15px;display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:15px;box-shadow:0 2px 9px rgba(0,0,0,.025);transition:transform .15s ease,border-color .15s ease}
+        .entity:hover{transform:translateY(-1px);border-color:var(--outline-color,var(--primary-color))}
+        .identity{min-width:0}.name{font-size:13px;font-weight:680;line-height:1.35;overflow-wrap:anywhere}.id{color:var(--secondary-text-color);font-size:10px;margin-top:5px;overflow-wrap:anywhere;opacity:.85}
+        .right{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+        .device-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+        .mode-select{max-width:125px;padding:7px;border:1px solid var(--divider-color);border-radius:9px;color:var(--primary-text-color);background:var(--secondary-background-color);font-size:12px}
+        .position-input{width:95px;accent-color:var(--primary-color)}.position-value{font-size:11px;color:var(--secondary-text-color)}
+        .state{display:inline-flex;align-items:center;gap:5px;background:var(--secondary-background-color);border-radius:999px;padding:6px 9px;font-size:11px;white-space:nowrap}
+        button{border:0;border-radius:9px;padding:8px 11px;font:inherit;font-size:11px;font-weight:700;color:var(--text-primary-color,#fff);background:var(--primary-color);cursor:pointer}
+        button[disabled]{opacity:.5;cursor:wait}.favorite{min-width:32px;padding:6px 8px;font-size:17px;line-height:1;background:var(--secondary-background-color);color:var(--secondary-text-color)}
+        .favorite.active{color:var(--warning-color,#d99b24)}.empty{color:var(--secondary-text-color);padding:28px;text-align:center;background:var(--card-background-color);border:1px dashed var(--divider-color);border-radius:16px}
+        .note,.message{color:var(--secondary-text-color);font-size:11px;margin-top:14px;min-height:16px}
+        @media(max-width:900px){.toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.list{grid-template-columns:1fr}}
+        @media(max-width:600px){.wrap{padding:15px 12px 34px}.hero{padding:21px 17px;border-radius:19px;align-items:flex-start}.brand{gap:12px}.brand-mark{width:46px;height:46px;border-radius:14px;font-size:24px}h1{font-size:25px}.sub{font-size:12px}.live{padding:8px 10px;font-size:0}.live-dot{width:9px;height:9px}.section-heading{margin-top:22px}.stats{gap:8px}.stat{padding:12px;gap:10px;border-radius:14px}.stat-icon{width:36px;height:36px;flex-basis:36px;font-size:17px;border-radius:11px}.num{font-size:22px}.label{font-size:11px}.stat-detail{font-size:10px}.toolbar-wrap{padding:12px;margin-top:18px}.toolbar{grid-template-columns:1fr 1fr}.search{grid-column:1/-1}.entity{align-items:flex-start;flex-direction:column}.right{justify-content:flex-start}.device-controls{justify-content:flex-start}.state{font-size:10px}}
+      </style>
+      <main class="wrap">
+        <header class="hero"><div class="brand"><div class="brand-mark">⌂</div><div><h1>HaRemoteLab</h1><div class="sub">La tua casa, sotto controllo.</div></div></div><div class="live"><span class="live-dot"></span> COLLEGATO A HOME ASSISTANT</div></header>
+        <div class="section-heading"><h2>Panoramica della casa</h2><span>${states.length} entità monitorate</span></div>
+        <section class="stats">
+          <div class="stat"><div class="stat-icon">⌘</div><div class="stat-copy"><div class="num">${states.length}</div><div class="label">Entità disponibili</div><div class="stat-detail">Dispositivi e sensori</div></div></div>
+          <div class="stat"><div class="stat-icon">⌂</div><div class="stat-copy"><div class="num">${areas.length}</div><div class="label">Aree configurate</div><div class="stat-detail">Stanze della casa</div></div></div>
+          <div class="stat"><div class="stat-icon">💡</div><div class="stat-copy"><div class="num">${activeLights}</div><div class="label">Luci accese</div><div class="stat-detail">In questo momento</div></div></div>
+          <div class="stat"><div class="stat-icon">🔌</div><div class="stat-copy"><div class="num">${activeSwitches}</div><div class="label">Interruttori attivi</div><div class="stat-detail">Switch e helper</div></div></div>
+          <div class="stat"><div class="stat-icon">⚠️</div><div class="stat-copy"><div class="num">${unavailableCount}</div><div class="label">Non disponibili</div><div class="stat-detail">Entità da verificare</div></div></div>
+          <div class="stat"><div class="stat-icon">★</div><div class="stat-copy"><div class="num">${favoriteCount}</div><div class="label">Preferiti</div><div class="stat-detail">${filtered.length} risultati filtrati</div></div></div>
+        </section>
+        <div class="toolbar-wrap"><div class="toolbar-title">Dispositivi e stanze</div><div class="toolbar">
+          <input class="search" type="search" placeholder="Cerca per nome, entità o stanza…" value="${esc(this._filter)}" aria-label="Cerca entità">
+          <select class="domain-filter" aria-label="Filtra per tipo di entità">
+            <option value="all" ${this._domainFilter === "all" ? "selected" : ""}>Tutti i tipi</option>
+            <option value="controllable" ${this._domainFilter === "controllable" ? "selected" : ""}>Solo controllabili</option>
+            ${[...domains].sort((a, b) => (domainLabels[a] || a).localeCompare(domainLabels[b] || b)).map((domain) => `<option value="${esc(domain)}" ${this._domainFilter === domain ? "selected" : ""}>${esc(domainLabels[domain] || domain.replaceAll("_", " "))}</option>`).join("")}
+          </select>
+          <button class="favorites-toggle ${this._favoritesOnly ? "active" : ""}" type="button" aria-pressed="${this._favoritesOnly}">★ Preferiti</button>
+          <select class="filter" aria-label="Filtra per stanza">
+            <option value="all" ${this._areaFilter === "all" ? "selected" : ""}>Tutte le stanze</option>
+            ${areaOptions}
+            <option value="unassigned" ${this._areaFilter === "unassigned" ? "selected" : ""}>Non assegnate</option>
+          </select>
+        </div></div>
+        <div class="message" role="status" aria-live="polite">${esc(this._actionMessage)}</div>
+        ${groups.size ? [...groups.entries()].map(([areaName, items]) => `
+          <section class="area"><button class="area-title" type="button" data-area-toggle="${esc(areaName)}" aria-expanded="${!this._collapsedAreas.has(areaName)}"><span class="area-name"><span class="room-icon">⌂</span><span class="chevron">›</span><span>${esc(areaName)}</span></span><span class="count">${items.length} entità</span></button>
+            ${this._collapsedAreas.has(areaName) ? "" : `<div class="list">${items.map(renderEntity).join("")}</div>`}
+          </section>`).join("") : '<div class="empty">Nessuna entità trovata. Puoi assegnare le entità alle stanze in Home Assistant.</div>'}
+        ${filtered.length > 150 ? '<p class="note">Mostrate le prime 150 entità. Usa la ricerca o il filtro per restringere i risultati.</p>' : ""}
+        <p class="note">Le stanze e le assegnazioni provengono da Home Assistant. Comandi per luci, interruttori, helper, clima e coperture.</p>
+      </main>`;
+    const search = this.shadowRoot.querySelector(".search");
+    search.addEventListener("input", (event) => {
+      this._filter = event.target.value;
+      const cursor = event.target.selectionStart;
+      this.render();
+      const next = this.shadowRoot.querySelector(".search");
+      next.focus();
+      next.setSelectionRange(cursor, cursor);
+    });
+    this.shadowRoot.querySelector(".domain-filter").addEventListener("change", (event) => {
+      this._domainFilter = event.target.value;
+      this.render();
+    });
+    this.shadowRoot.querySelector(".filter").addEventListener("change", (event) => {
+      this._areaFilter = event.target.value;
+      this.render();
+    });
+    this.shadowRoot.querySelector(".favorites-toggle").addEventListener("click", () => {
+      this._favoritesOnly = !this._favoritesOnly;
+      this.render();
+    });
+    this.shadowRoot.querySelectorAll("button[data-favorite]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const entityId = button.dataset.favorite;
+        if (this._favorites.has(entityId)) this._favorites.delete(entityId);
+        else this._favorites.add(entityId);
+        try { localStorage.setItem("haremotelab-favorites", JSON.stringify([...this._favorites])); } catch (_) { /* storage non disponibile */ }
+        this.render();
+      });
+    });
+    this.shadowRoot.querySelectorAll("button[data-area-toggle]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const areaName = button.dataset.areaToggle;
+        if (this._collapsedAreas.has(areaName)) this._collapsedAreas.delete(areaName);
+        else this._collapsedAreas.add(areaName);
+        this.render();
+      });
+    });
+    this.shadowRoot.querySelectorAll("button[data-entity]").forEach((button) => {
+      button.addEventListener("click", () => {
+        this._control(button.dataset.entity, button.dataset.domain, button.dataset.service);
+      });
+    });
+    this.shadowRoot.querySelectorAll("button[data-temp-entity]").forEach((button) => {
+      button.addEventListener("click", () => this._setTemperature(button.dataset.tempEntity, Number(button.dataset.temperature)));
+    });
+    this.shadowRoot.querySelectorAll("select[data-climate-entity]").forEach((select) => {
+      select.addEventListener("change", () => this._setClimateMode(select.dataset.climateEntity, select.value));
+    });
+    this.shadowRoot.querySelectorAll("input[data-cover-entity]").forEach((input) => {
+      input.addEventListener("change", () => this._setCoverPosition(input.dataset.coverEntity, Number(input.value)));
+    });
+  }
+}
+
+function itemAreaId(item, entities, devices) {
+  const registry = entities[item.entity_id];
+  const device = registry?.device_id ? devices[registry.device_id] : null;
+  return registry?.area_id || device?.area_id || null;
+}
+
+if (!customElements.get("haremotelab-panel")) {
+  customElements.define("haremotelab-panel", HaremoteLabPanel);
+}

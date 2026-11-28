@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from .const import DOMAIN
 from .websocket_api import async_register_websocket_api
 
-PANEL_FILE = "haremotelab-panel-052.js"
+PANEL_FILE = "haremotelab-panel-060.js"
 PANEL_URL = f"/{DOMAIN}_panel/{PANEL_FILE}"
 
 
@@ -38,7 +38,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass,
         webcomponent_name="haremotelab-panel",
         frontend_url_path=DOMAIN,
-        sidebar_title="HaremoteLab",
+        sidebar_title="HaRemoteLab",
         sidebar_icon="mdi:home-automation",
         module_url=PANEL_URL,
         embed_iframe=False,

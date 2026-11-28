@@ -1,8 +1,10 @@
-# HaremoteLab
+# HaRemoteLab
 
-[![Apri in Home Assistant e aggiungi HaremoteLab a HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=garvideos84-hash&repository=HaRemoteLab-Dashboard&category=integration)
+[![Versione 0.6.0](https://img.shields.io/badge/versione-0.6.0-176b68)](https://github.com/garvideos84-hash/HaRemoteLab-Dashboard/releases)
 
-HaremoteLab è un progetto in italiano per estendere Home Assistant con una dashboard smart home responsive e funzioni di controllo sicuro.
+[![Apri in Home Assistant e aggiungi HaRemoteLab a HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=garvideos84-hash&repository=HaRemoteLab-Dashboard&category=integration)
+
+HaRemoteLab è un progetto in italiano per estendere Home Assistant con una dashboard smart home responsive, con panoramica grafica, gestione per stanze e funzioni di controllo.
 
 > **Stato del progetto: anteprima in sviluppo.** La dashboard legge le entità da Home Assistant e include filtri, preferiti, statistiche e comandi per dispositivi supportati. Le funzioni dipendono dalle capacità delle singole entità.
 
@@ -10,17 +12,17 @@ HaremoteLab è un progetto in italiano per estendere Home Assistant con una dash
 
 1. Assicurati di avere HACS installato.
 2. Premi il pulsante qui sopra e conferma l'aggiunta del repository.
-3. In HACS apri Integrazioni, cerca HaremoteLab e installalo.
+3. In HACS apri Integrazioni, cerca HaRemoteLab e installalo.
 4. Riavvia Home Assistant.
-5. Vai in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**, cerca HaremoteLab e completa la configurazione.
-6. Dopo il riavvio, apri **HaremoteLab** dalla barra laterale.
+5. Vai in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**, cerca HaRemoteLab e completa la configurazione.
+6. Dopo il riavvio, apri **HaRemoteLab** dalla barra laterale.
 
 Repository: `https://github.com/garvideos84-hash/HaRemoteLab-Dashboard`
 
 ## Funzionalità presenti
 
 - Configurazione dell'integrazione.
-- Pannello dedicato nella barra laterale di Home Assistant.
+- Pannello dedicato nella barra laterale di Home Assistant, con interfaccia grafica rinnovata e riepilogo visuale.
 - Conteggio delle entità e delle categorie.
 - Elenco delle entità raggruppato per area/stanza, con ricerca e filtri.
 - Preferiti e riepilogo di luci accese, interruttori attivi e entità non disponibili.
