@@ -39,6 +39,38 @@ class HaremoteLabPanel extends HTMLElement {
     }
   }
 
+  async _setClimateMode(entityId, hvacMode) {
+    if (!this._hass || this._busy.has(entityId)) return;
+    this._busy.add(entityId);
+    this._actionMessage = "Aggiornamento modalità clima…";
+    this.render();
+    try {
+      await this._hass.callService("climate", "set_hvac_mode", { entity_id: entityId, hvac_mode: hvacMode });
+      this._actionMessage = "Modalità clima aggiornata.";
+    } catch (error) {
+      this._actionMessage = "Modifica non riuscita: " + (error?.message || "errore Home Assistant");
+    } finally {
+      this._busy.delete(entityId);
+      this.render();
+    }
+  }
+
+  async _setCoverPosition(entityId, position) {
+    if (!this._hass || this._busy.has(entityId)) return;
+    this._busy.add(entityId);
+    this._actionMessage = "Regolazione copertura…";
+    this.render();
+    try {
+      await this._hass.callService("cover", "set_cover_position", { entity_id: entityId, position });
+      this._actionMessage = "Posizione copertura aggiornata.";
+    } catch (error) {
+      this._actionMessage = "Modifica non riuscita: " + (error?.message || "errore Home Assistant");
+    } finally {
+      this._busy.delete(entityId);
+      this.render();
+    }
+  }
+
   async _setTemperature(entityId, temperature) {
     if (!this._hass || this._busy.has(entityId)) return;
     this._busy.add(entityId);
@@ -139,8 +171,11 @@ class HaremoteLabPanel extends HTMLElement {
       const up = Number.isFinite(target) ? Math.min(Number.isFinite(max) ? max : target + step, target + step) : null;
       const isCover = domain === "cover" && !["unavailable", "unknown"].includes(item.state);
       const position = Number(item.attributes?.current_position);
-      const climateControls = isClimate ? `<div class="device-controls"><span class="state">Obiettivo: ${Number.isFinite(target) ? esc(target) + "°" : "—"}</span><button data-temp-entity="${esc(item.entity_id)}" data-temperature="${down}" ${busy || down === null || down === target ? "disabled" : ""}>−</button><button data-temp-entity="${esc(item.entity_id)}" data-temperature="${up}" ${busy || up === null || up === target ? "disabled" : ""}>+</button></div>` : "";
-      const coverControls = isCover ? `<div class="device-controls">${Number.isFinite(position) ? `<span class="state">${position}%</span>` : ""}<button data-entity="${esc(item.entity_id)}" data-domain="cover" data-service="open_cover" ${busy ? "disabled" : ""}>Apri</button><button data-entity="${esc(item.entity_id)}" data-domain="cover" data-service="stop_cover" ${busy ? "disabled" : ""}>Stop</button><button data-entity="${esc(item.entity_id)}" data-domain="cover" data-service="close_cover" ${busy ? "disabled" : ""}>Chiudi</button></div>` : "";
+      const hvacModes = Array.isArray(item.attributes?.hvac_modes) ? item.attributes.hvac_modes : [];
+      const currentMode = item.attributes?.hvac_mode || item.state;
+      const climateControls = isClimate ? `<div class="device-controls"><span class="state">Obiettivo: ${Number.isFinite(target) ? esc(target) + "°" : "—"}</span><button data-temp-entity="${esc(item.entity_id)}" data-temperature="${down}" ${busy || down === null || down === target ? "disabled" : ""}>−</button><button data-temp-entity="${esc(item.entity_id)}" data-temperature="${up}" ${busy || up === null || up === target ? "disabled" : ""}>+</button>${hvacModes.length ? `<select class="mode-select" data-climate-entity="${esc(item.entity_id)}" aria-label="Modalità clima" ${busy ? "disabled" : ""}>${hvacModes.map((mode) => `<option value="${esc(mode)}" ${mode === currentMode ? "selected" : ""}>${esc(mode.replaceAll("_", " "))}</option>`).join("")}</select>` : ""}</div>` : "";
+      const supportsPosition = isCover && Number.isFinite(position) && item.attributes?.supported_features !== undefined;
+      const coverControls = isCover ? `<div class="device-controls">${Number.isFinite(position) ? `<span class="state">${position}%</span>` : ""}<button data-entity="${esc(item.entity_id)}" data-domain="cover" data-service="open_cover" ${busy ? "disabled" : ""}>Apri</button><button data-entity="${esc(item.entity_id)}" data-domain="cover" data-service="stop_cover" ${busy ? "disabled" : ""}>Stop</button><button data-entity="${esc(item.entity_id)}" data-domain="cover" data-service="close_cover" ${busy ? "disabled" : ""}>Chiudi</button>${supportsPosition ? `<input class="position-input" type="range" min="0" max="100" step="1" value="${position}" data-cover-entity="${esc(item.entity_id)}" aria-label="Posizione copertura" ${busy ? "disabled" : ""}><span class="position-value">${position}%</span>` : ""}</div>` : "";
       return `<article class="entity"><div class="identity"><div class="name">${esc(name)}</div><div class="id">${esc(item.entity_id)}</div></div><div class="right"><div class="state">${esc(stateLabel)} ${esc(unit)}</div><button class="favorite ${favorite ? "active" : ""}" type="button" data-favorite="${esc(item.entity_id)}" aria-label="${favorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"}" aria-pressed="${favorite}">${favorite ? "★" : "☆"}</button>${canControl ? `<button data-entity="${esc(item.entity_id)}" data-domain="${esc(domain)}" data-service="${service}" ${busy ? "disabled" : ""}>${busy ? "Attendi…" : (item.state === "on" ? "Spegni" : "Accendi")}</button>` : ""}${climateControls}${coverControls}</div></article>`;
     };
 
@@ -165,6 +200,9 @@ class HaremoteLabPanel extends HTMLElement {
         .identity { min-width:0; } .name { font-weight:600; overflow-wrap:anywhere; } .id { color:var(--secondary-text-color); font-size:12px; margin-top:4px; overflow-wrap:anywhere; }
         .right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
         .device-controls { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+        .mode-select { max-width:130px; padding:8px; border:1px solid var(--divider-color); border-radius:9px; color:var(--primary-text-color); background:var(--card-background-color); }
+        .position-input { width:110px; accent-color:var(--primary-color); }
+        .position-value { font-size:12px; color:var(--secondary-text-color); }
         .state { background:var(--secondary-background-color); border-radius:999px; padding:6px 10px; font-size:13px; white-space:nowrap; }
         button { border:0; border-radius:10px; padding:8px 13px; font:inherit; font-size:13px; font-weight:600; color:var(--text-primary-color, var(--primary-text-color)); background:var(--primary-color); cursor:pointer; }
         button[disabled] { opacity:.55; cursor:wait; }
@@ -251,6 +289,12 @@ class HaremoteLabPanel extends HTMLElement {
     });
     this.shadowRoot.querySelectorAll("button[data-temp-entity]").forEach((button) => {
       button.addEventListener("click", () => this._setTemperature(button.dataset.tempEntity, Number(button.dataset.temperature)));
+    });
+    this.shadowRoot.querySelectorAll("select[data-climate-entity]").forEach((select) => {
+      select.addEventListener("change", () => this._setClimateMode(select.dataset.climateEntity, select.value));
+    });
+    this.shadowRoot.querySelectorAll("input[data-cover-entity]").forEach((input) => {
+      input.addEventListener("change", () => this._setCoverPosition(input.dataset.coverEntity, Number(input.value)));
     });
   }
 }
