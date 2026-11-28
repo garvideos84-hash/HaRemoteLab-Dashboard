@@ -54,4 +54,5 @@
 - [x] Avvisi per entità non disponibili/sconosciute, senza attribuire cause non verificate.
 - [x] Promemoria aggiornamenti tramite entità `update.*` quando esposte da Home Assistant.
 - [x] Pannello attività recente con gli ultimi cambiamenti di stato delle 24 ore.
+- [x] Personalizzazione della plancia con visibilità e ordinamento delle sezioni, salvati localmente nel browser.
 - [ ] Promemoria di riconfigurazione integrazioni basati su indicazioni attendibili di Home Assistant.
