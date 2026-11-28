@@ -5,6 +5,8 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://haremotelab:${POSTGRES_PASSWORD}@db:5432/haremotelab
+      EMAIL_WEBHOOK_URL: ${EMAIL_WEBHOOK_URL:?Set EMAIL_WEBHOOK_URL in account-api/.env}
+      EMAIL_WEBHOOK_SECRET: ${EMAIL_WEBHOOK_SECRET:?Set EMAIL_WEBHOOK_SECRET in account-api/.env}
     depends_on:
       db:
         condition: service_healthy
