@@ -51,4 +51,5 @@ Assistente AI, automazioni proattive, visualizzazione 3D e sistema account/licen
 - [Architettura](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [API WebSocket](docs/WEBSOCKET_API.md)
+- [API account e licenze](docs/ACCOUNT_API.md)
 - [Test](docs/TESTING.md)

@@ -16,6 +16,11 @@ python -c "import json, pathlib; [json.loads(p.read_text(encoding='utf-8')) for 
 pytest -q
 ```
 
+The account API contract tests verify that the repository clearly marks registration as
+not deployed, preserves the 48-hour one-time trial rules, and documents the boundaries
+around Home Assistant data and credentials. These are documentation/contract checks only;
+they do not call or validate a running account service.
+
 ## Home Assistant runtime test still required
 
 These checks verify repository structure and basic source integrity. They do **not** prove
