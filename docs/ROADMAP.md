@@ -40,3 +40,4 @@
 - [ ] Energy and security views
 - [ ] Optional 3D floor plans
 - [x] Controllo umidificatori: accensione/spegnimento, modalità e umidità obiettivo.
+- [x] Controlli base lettori multimediali: play/pausa, volume e silenziamento quando supportati.
