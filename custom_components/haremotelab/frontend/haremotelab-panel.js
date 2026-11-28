@@ -7,6 +7,7 @@ class HaremoteLabPanel extends HTMLElement {
     this._busy = new Set();
     this._areaFilter = "all";
     this._collapsedAreas = new Set();
+    this._domainFilter = "all";
   }
 
   set hass(hass) {
@@ -65,7 +66,10 @@ class HaremoteLabPanel extends HTMLElement {
       const matchesArea = this._areaFilter === "all" ||
         (this._areaFilter === "unassigned" ? !itemAreaId(item, entities, devices) :
           itemAreaId(item, entities, devices) === this._areaFilter);
-      return matchesText && matchesArea;
+      const domain = item.entity_id.split(".")[0];
+      const matchesDomain = this._domainFilter === "all" ||
+        (this._domainFilter === "controllable" ? controllable.has(domain) && ["on", "off"].includes(item.state) : domain === this._domainFilter);
+      return matchesText && matchesArea && matchesDomain;
     }).sort((a, b) => a.areaName.localeCompare(b.areaName) || a.item.entity_id.localeCompare(b.item.entity_id));
 
     const domains = new Set(states.map((item) => item.entity_id.split(".")[0]));
@@ -95,10 +99,10 @@ class HaremoteLabPanel extends HTMLElement {
         h1 { margin:0; font-size:clamp(25px,4vw,34px); font-weight:650; }
         .sub { color:var(--secondary-text-color); margin-top:6px; }
         .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; }
-        .stat,.entity,.search,.filter { background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:14px; }
+        .stat,.entity { background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:14px; }
         .stat { padding:17px; } .num { font-size:26px; font-weight:700; } .label { color:var(--secondary-text-color); font-size:13px; margin-top:4px; }
-        .toolbar { display:grid; grid-template-columns:1fr minmax(180px,260px); gap:10px; }
-        .search,.filter { width:100%; padding:13px 15px; color:var(--primary-text-color); font:inherit; outline:none; }
+        .toolbar { display:grid; grid-template-columns:minmax(180px,1fr) minmax(160px,220px) minmax(180px,240px); gap:10px; }
+        .search,.filter,.domain-filter { width:100%; padding:13px 15px; color:var(--primary-text-color); font:inherit; outline:none; background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:14px; }
         .area { margin-top:22px; } .area-title { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; padding:10px 12px; border:1px solid var(--divider-color); border-radius:12px; background:var(--card-background-color); color:var(--primary-text-color); font:inherit; font-size:16px; font-weight:650; text-align:left; cursor:pointer; }
         .area-title .area-name { display:flex; align-items:center; gap:9px; min-width:0; } .chevron { color:var(--secondary-text-color); transition:transform .15s ease; } .area-title[aria-expanded="true"] .chevron { transform:rotate(90deg); }
         .count { color:var(--secondary-text-color); font-size:12px; font-weight:400; }
@@ -122,6 +126,11 @@ class HaremoteLabPanel extends HTMLElement {
         </section>
         <div class="toolbar">
           <input class="search" type="search" placeholder="Cerca per nome, entità o stanza…" value="${esc(this._filter)}" aria-label="Cerca entità">
+          <select class="domain-filter" aria-label="Filtra per tipo di entità">
+            <option value="all" ${this._domainFilter === "all" ? "selected" : ""}>Tutti i tipi</option>
+            <option value="controllable" ${this._domainFilter === "controllable" ? "selected" : ""}>Solo controllabili</option>
+            ${[...domains].sort().map((domain) => `<option value="${esc(domain)}" ${this._domainFilter === domain ? "selected" : ""}>${esc(domain)}</option>`).join("")}
+          </select>
           <select class="filter" aria-label="Filtra per stanza">
             <option value="all" ${this._areaFilter === "all" ? "selected" : ""}>Tutte le stanze</option>
             ${areaOptions}
@@ -144,6 +153,10 @@ class HaremoteLabPanel extends HTMLElement {
       const next = this.shadowRoot.querySelector(".search");
       next.focus();
       next.setSelectionRange(cursor, cursor);
+    });
+    this.shadowRoot.querySelector(".domain-filter").addEventListener("change", (event) => {
+      this._domainFilter = event.target.value;
+      this.render();
     });
     this.shadowRoot.querySelector(".filter").addEventListener("change", (event) => {
       this._areaFilter = event.target.value;
