@@ -1,0 +1,55 @@
+services:
+  api:
+    build:
+      context: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://haremotelab:${POSTGRES_PASSWORD}@db:5432/haremotelab
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8089:8000"
+    networks:
+      - account-internal
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: haremotelab
+      POSTGRES_USER: haremotelab
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in account-api/.env}
+    volumes:
+      - account_postgres_data:/var/lib/postgresql/data
+    networks:
+      - account-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U haremotelab -d haremotelab"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  account-internal:
+    name: haremotelab-account-internal
+    internal: true
+
+volumes:
+  account_postgres_data:
+    name: haremotelab-account-postgres

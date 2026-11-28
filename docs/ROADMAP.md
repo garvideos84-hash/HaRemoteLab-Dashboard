@@ -19,8 +19,9 @@
 - [x] Basic service controls delegated to Home Assistant
 
 ## Phase 3 — Dashboard MVP
-- [x] Opzione per mostrare o nascondere le entità non disponibili/sconosciute\n- [x] Pulsante “Tutte le stanze” per tornare alla panoramica dalla vista di una stanza
 
+- [x] Opzione per mostrare o nascondere le entità non disponibili/sconosciute
+- [x] Pulsante “Tutte le stanze” per tornare alla panoramica dalla vista di una stanza
 - [x] First responsive sidebar panel
 - [x] Show entity counts and domain count
 - [x] Search entities by name, ID, or domain
@@ -48,8 +49,8 @@
 - [x] Indicatore batterie scariche (soglia 20%) basato su sensori batteria di Home Assistant, con filtro rapido cliccabile.
 - [x] Prima panoramica energia e potenza dai sensori Home Assistant, senza aggregazioni ambigue.
 
-
 ## Phase 5 — Everyday usability
+
 - [x] Modalità famiglia/ospiti semplificata; i permessi restano gestiti da Home Assistant.
 - [x] Avvisi per entità non disponibili/sconosciute, senza attribuire cause non verificate.
 - [x] Promemoria aggiornamenti tramite entità `update.*` quando esposte da Home Assistant.
@@ -60,6 +61,7 @@
 - [x] Definito il modello account HaRemoteLab come unità di licenza, prova 48 ore senza carta, scadenza server-side, acquisto/riattivazione senza perdita dati e uso multi-dispositivo.
 - [ ] Realizzare servizio account/API: registrazione email+password, verifica email, hashing password, sessioni e recupero account.
 - [x] Redigere il contratto API preliminare per account, prova, sessioni ed entitlement (specifica, non servizio operativo).
+- [x] Preparare lo scheletro API FastAPI e PostgreSQL isolato in Docker Compose (soli endpoint di salute).
 - [ ] Integrare nella custom integration autenticazione HTTPS, refresh/revoca sessione e lettura entitlement dal server.
 - [ ] Applicare i gate Premium senza bloccare controlli Home Assistant essenziali e senza cancellare preferenze alla scadenza.
 - [ ] Integrare acquisto e ripristino licenza lato server; predisporre in futuro licenza una tantum associata all’account.

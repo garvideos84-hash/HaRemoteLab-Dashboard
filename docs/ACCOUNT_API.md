@@ -1,6 +1,6 @@
 # HaRemoteLab Account API — contract draft
 
-Status: design specification only. No account server or registration endpoint is deployed yet. The Home Assistant integration must not present these routes as working until a production service implements and publishes this contract.
+Status: design specification plus an initial health-check-only deployment scaffold. No account registration or licensing endpoint is deployed. The Home Assistant integration must not present registration, login, trial or purchase routes as working until a production service implements and publishes this contract.
 
 ## Product rules
 
@@ -10,6 +10,10 @@ Status: design specification only. No account server or registration endpoint is
 - One account can use its entitlement on multiple client devices. Any future concurrent-session policy must be explicit and enforced by the service.
 - Trial expiry disables Premium-only features but never deletes preferences or disables core Home Assistant controls.
 - A later one-time purchase can grant a durable entitlement to the same account.
+
+## Current implementation status
+
+The `account-api/` directory contains a FastAPI service and isolated PostgreSQL Compose deployment. Only `GET /health/live` and `GET /health/ready` exist. No account data schema, registration, password handling, email delivery, sessions, trials, entitlement, or payment processing has been implemented. See [deployment guide](ACCOUNT_API_DEPLOYMENT.md).
 
 ## Transport and common rules
 
@@ -160,5 +164,3 @@ After confirmed payment, the service updates the account entitlement. The integr
 4. Set the bounded offline entitlement-cache grace period.
 5. Define any fair-use session/device policy while keeping ordinary phone + wall-tablet use supported.
 6. Complete security review, privacy documentation, and integration tests against a staging API.
-
-Until these decisions and the service exist, keep registration, trial activation, and purchase UI marked as planned—not available.

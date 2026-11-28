@@ -1,4 +1,4 @@
-# Testing HaremoteLab
+# Testing HaRemoteLab
 
 ## Automated repository checks
 
@@ -20,6 +20,20 @@ The account API contract tests verify that the repository clearly marks registra
 not deployed, preserves the 48-hour one-time trial rules, and documents the boundaries
 around Home Assistant data and credentials. These are documentation/contract checks only;
 they do not call or validate a running account service.
+
+## Account API scaffold
+
+The `account-api/` folder provides a separate FastAPI + PostgreSQL Compose project.
+It currently implements only liveness and readiness endpoints. It has not yet been
+deployed or tested on the VPS. After deployment, verify:
+
+```bash
+curl -fsS https://api.haremotelab.it/health/live
+curl -fsS https://api.haremotelab.it/health/ready
+```
+
+The readiness check verifies database connectivity. No account, trial, session or payment
+endpoint is available at this stage.
 
 ## Home Assistant runtime test still required
 

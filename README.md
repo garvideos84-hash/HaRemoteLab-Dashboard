@@ -37,7 +37,7 @@ Repository: `https://github.com/garvideos84-hash/HaRemoteLab-Dashboard`
 - Modalità famiglia/ospiti semplificata con controlli più grandi; i permessi restano gestiti da Home Assistant.
 - API WebSocket per snapshot delle entità.
 
-Assistente AI, automazioni proattive, visualizzazione 3D e sistema account/licenze Premium sono ancora da sviluppare. Il modello commerciale previsto usa un account HaRemoteLab, prova Premium di 48 ore senza carta e licenza utilizzabile su più dispositivi; non è ancora attivo alcun sistema di registrazione o pagamento.
+Assistente AI, automazioni proattive, visualizzazione 3D e sistema account/licenze Premium sono ancora da sviluppare. Il modello commerciale previsto usa un account HaRemoteLab, prova Premium di 48 ore senza carta e licenza utilizzabile su più dispositivi; non è ancora attivo alcun sistema di registrazione o pagamento. È stato aggiunto uno scheletro tecnico separato FastAPI + PostgreSQL per preparare l'API account: al momento espone soltanto controlli di salute, non gestisce account o licenze.
 
 ## Principi
 
@@ -46,10 +46,17 @@ Assistente AI, automazioni proattive, visualizzazione 3D e sistema account/licen
 - Non inserire token, password o configurazioni personali nel repository.
 - L'uso di servizi AI cloud sarà facoltativo e documentato.
 
+## Backend account (fondazione tecnica)
+
+Il servizio iniziale è in `account-api/`. È progettato per essere avviato come progetto Docker Compose indipendente, con API pubblicata soltanto su `127.0.0.1:8089`, PostgreSQL non esposto sull'host e volume persistente dedicato. Non modifica i container o i database esistenti.
+
+La procedura è documentata in [Deploy API account](docs/ACCOUNT_API_DEPLOYMENT.md). Non avviare registrazioni o prove Premium: gli endpoint di account non sono ancora implementati.
+
 ## Documentazione
 
 - [Architettura](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [API WebSocket](docs/WEBSOCKET_API.md)
 - [API account e licenze](docs/ACCOUNT_API.md)
+- [Deploy API account](docs/ACCOUNT_API_DEPLOYMENT.md)
 - [Test](docs/TESTING.md)
