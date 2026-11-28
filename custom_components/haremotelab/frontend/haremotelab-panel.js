@@ -39,6 +39,22 @@ class HaremoteLabPanel extends HTMLElement {
     }
   }
 
+  async _setTemperature(entityId, temperature) {
+    if (!this._hass || this._busy.has(entityId)) return;
+    this._busy.add(entityId);
+    this._actionMessage = "Aggiornamento temperatura in corso…";
+    this.render();
+    try {
+      await this._hass.callService("climate", "set_temperature", { entity_id: entityId, temperature });
+      this._actionMessage = "Temperatura impostata.";
+    } catch (error) {
+      this._actionMessage = "Modifica non riuscita: " + (error?.message || "errore Home Assistant");
+    } finally {
+      this._busy.delete(entityId);
+      this.render();
+    }
+  }
+
   render() {
     if (!this._hass) return;
     const hass = this._hass;
@@ -114,7 +130,18 @@ class HaremoteLabPanel extends HTMLElement {
       const busy = this._busy.has(item.entity_id);
       const favorite = this._favorites.has(item.entity_id);
       const stateLabel = stateLabels[item.state] || item.state.replaceAll("_", " ");
-      return `<article class="entity"><div class="identity"><div class="name">${esc(name)}</div><div class="id">${esc(item.entity_id)}</div></div><div class="right"><div class="state">${esc(stateLabel)} ${esc(unit)}</div><button class="favorite ${favorite ? "active" : ""}" type="button" data-favorite="${esc(item.entity_id)}" aria-label="${favorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"}" aria-pressed="${favorite}">${favorite ? "★" : "☆"}</button>${canControl ? `<button data-entity="${esc(item.entity_id)}" data-domain="${esc(domain)}" data-service="${service}" ${busy ? "disabled" : ""}>${busy ? "Attendi…" : (item.state === "on" ? "Spegni" : "Accendi")}</button>` : ""}</div></article>`;
+      const isClimate = domain === "climate" && !["unavailable", "unknown"].includes(item.state);
+      const target = Number(item.attributes?.temperature);
+      const step = Number(item.attributes?.target_temp_step) || 0.5;
+      const min = Number(item.attributes?.min_temp);
+      const max = Number(item.attributes?.max_temp);
+      const down = Number.isFinite(target) ? Math.max(Number.isFinite(min) ? min : target - step, target - step) : null;
+      const up = Number.isFinite(target) ? Math.min(Number.isFinite(max) ? max : target + step, target + step) : null;
+      const isCover = domain === "cover" && !["unavailable", "unknown"].includes(item.state);
+      const position = Number(item.attributes?.current_position);
+      const climateControls = isClimate ? `<div class="device-controls"><span class="state">Obiettivo: ${Number.isFinite(target) ? esc(target) + "°" : "—"}</span><button data-temp-entity="${esc(item.entity_id)}" data-temperature="${down}" ${busy || down === null || down === target ? "disabled" : ""}>−</button><button data-temp-entity="${esc(item.entity_id)}" data-temperature="${up}" ${busy || up === null || up === target ? "disabled" : ""}>+</button></div>` : "";
+      const coverControls = isCover ? `<div class="device-controls">${Number.isFinite(position) ? `<span class="state">${position}%</span>` : ""}<button data-entity="${esc(item.entity_id)}" data-domain="cover" data-service="open_cover" ${busy ? "disabled" : ""}>Apri</button><button data-entity="${esc(item.entity_id)}" data-domain="cover" data-service="stop_cover" ${busy ? "disabled" : ""}>Stop</button><button data-entity="${esc(item.entity_id)}" data-domain="cover" data-service="close_cover" ${busy ? "disabled" : ""}>Chiudi</button></div>` : "";
+      return `<article class="entity"><div class="identity"><div class="name">${esc(name)}</div><div class="id">${esc(item.entity_id)}</div></div><div class="right"><div class="state">${esc(stateLabel)} ${esc(unit)}</div><button class="favorite ${favorite ? "active" : ""}" type="button" data-favorite="${esc(item.entity_id)}" aria-label="${favorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"}" aria-pressed="${favorite}">${favorite ? "★" : "☆"}</button>${canControl ? `<button data-entity="${esc(item.entity_id)}" data-domain="${esc(domain)}" data-service="${service}" ${busy ? "disabled" : ""}>${busy ? "Attendi…" : (item.state === "on" ? "Spegni" : "Accendi")}</button>` : ""}${climateControls}${coverControls}</div></article>`;
     };
 
     this.shadowRoot.innerHTML = `
@@ -137,6 +164,7 @@ class HaremoteLabPanel extends HTMLElement {
         .entity { padding:13px 15px; display:flex; justify-content:space-between; gap:14px; align-items:center; }
         .identity { min-width:0; } .name { font-weight:600; overflow-wrap:anywhere; } .id { color:var(--secondary-text-color); font-size:12px; margin-top:4px; overflow-wrap:anywhere; }
         .right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+        .device-controls { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
         .state { background:var(--secondary-background-color); border-radius:999px; padding:6px 10px; font-size:13px; white-space:nowrap; }
         button { border:0; border-radius:10px; padding:8px 13px; font:inherit; font-size:13px; font-weight:600; color:var(--text-primary-color, var(--primary-text-color)); background:var(--primary-color); cursor:pointer; }
         button[disabled] { opacity:.55; cursor:wait; }
@@ -176,7 +204,7 @@ class HaremoteLabPanel extends HTMLElement {
             ${this._collapsedAreas.has(areaName) ? "" : `<div class="list">${items.map(renderEntity).join("")}</div>`}
           </section>`).join("") : '<div class="empty">Nessuna entità trovata. Puoi assegnare le entità alle stanze in Home Assistant.</div>'}
         ${filtered.length > 150 ? '<p class="note">Mostrate le prime 150 entità. Usa la ricerca o il filtro per restringere i risultati.</p>' : ""}
-        <p class="note">Le stanze e le assegnazioni provengono da Home Assistant. I comandi sono disponibili per luci, interruttori e helper.</p>
+        <p class="note">Le stanze e le assegnazioni provengono da Home Assistant. Comandi per luci, interruttori, helper, clima e coperture.</p>
       </main>`;
     const search = this.shadowRoot.querySelector(".search");
     search.addEventListener("input", (event) => {
@@ -220,6 +248,9 @@ class HaremoteLabPanel extends HTMLElement {
       button.addEventListener("click", () => {
         this._control(button.dataset.entity, button.dataset.domain, button.dataset.service);
       });
+    });
+    this.shadowRoot.querySelectorAll("button[data-temp-entity]").forEach((button) => {
+      button.addEventListener("click", () => this._setTemperature(button.dataset.tempEntity, Number(button.dataset.temperature)));
     });
   }
 }
