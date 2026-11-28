@@ -25,7 +25,7 @@
 - [x] Search entities by name, ID, or domain
 - [x] Rooms, areas, and entity cards
 - [x] Quick room shortcuts with entity counts
-- [x] Room overview cards with basic entity summaries
+- [x] Room overview cards with live counts for lights, climate, open covers, and unavailable entities
 - [x] Room-specific filtered heading and entity count
 - [x] Room entity categories when viewing a specific area
 - [x] Quick category filters inside each room
