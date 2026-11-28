@@ -45,6 +45,23 @@ class HaremoteLabPanel extends HTMLElement {
     const devices = hass.devices || {};
     const query = this._filter.trim().toLowerCase();
     const controllable = new Set(["light", "switch", "input_boolean"]);
+    const domainLabels = {
+      alarm_control_panel: "Allarmi", automation: "Automazioni", binary_sensor: "Sensori binari",
+      button: "Pulsanti", calendar: "Calendari", camera: "Telecamere", climate: "Clima",
+      cover: "Tapparelle e coperture", device_tracker: "Tracciamento dispositivi",
+      fan: "Ventilatori", humidifier: "Umidificatori", input_boolean: "Interruttori virtuali",
+      input_button: "Pulsanti virtuali", input_number: "Valori numerici", input_select: "Selettori",
+      light: "Luci", lock: "Serrature", media_player: "Lettori multimediali",
+      number: "Numeri", person: "Persone", remote: "Telecomandi", scene: "Scene",
+      script: "Script", select: "Selettori", sensor: "Sensori", siren: "Sirene",
+      switch: "Interruttori", timer: "Timer", vacuum: "Aspirapolvere", water_heater: "Scaldacqua"
+    };
+    const stateLabels = {
+      on: "Acceso", off: "Spento", unavailable: "Non disponibile",
+      unknown: "Sconosciuto", open: "Aperto", closed: "Chiuso",
+      opening: "In apertura", closing: "In chiusura", locked: "Bloccato",
+      unlocked: "Sbloccato", home: "A casa", not_home: "Fuori casa"
+    };
     const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[char]);
@@ -87,7 +104,8 @@ class HaremoteLabPanel extends HTMLElement {
       const canControl = controllable.has(domain) && ["on", "off"].includes(item.state);
       const service = item.state === "on" ? "turn_off" : "turn_on";
       const busy = this._busy.has(item.entity_id);
-      return `<article class="entity"><div class="identity"><div class="name">${esc(name)}</div><div class="id">${esc(item.entity_id)}</div></div><div class="right"><div class="state">${esc(item.state)} ${esc(unit)}</div>${canControl ? `<button data-entity="${esc(item.entity_id)}" data-domain="${esc(domain)}" data-service="${service}" ${busy ? "disabled" : ""}>${busy ? "Attendi…" : (item.state === "on" ? "Spegni" : "Accendi")}</button>` : ""}</div></article>`;
+      const stateLabel = stateLabels[item.state] || item.state.replaceAll("_", " ");
+      return `<article class="entity"><div class="identity"><div class="name">${esc(name)}</div><div class="id">${esc(item.entity_id)}</div></div><div class="right"><div class="state">${esc(stateLabel)} ${esc(unit)}</div>${canControl ? `<button data-entity="${esc(item.entity_id)}" data-domain="${esc(domain)}" data-service="${service}" ${busy ? "disabled" : ""}>${busy ? "Attendi…" : (item.state === "on" ? "Spegni" : "Accendi")}</button>` : ""}</div></article>`;
     };
 
     this.shadowRoot.innerHTML = `
@@ -129,7 +147,7 @@ class HaremoteLabPanel extends HTMLElement {
           <select class="domain-filter" aria-label="Filtra per tipo di entità">
             <option value="all" ${this._domainFilter === "all" ? "selected" : ""}>Tutti i tipi</option>
             <option value="controllable" ${this._domainFilter === "controllable" ? "selected" : ""}>Solo controllabili</option>
-            ${[...domains].sort().map((domain) => `<option value="${esc(domain)}" ${this._domainFilter === domain ? "selected" : ""}>${esc(domain)}</option>`).join("")}
+            ${[...domains].sort((a, b) => (domainLabels[a] || a).localeCompare(domainLabels[b] || b)).map((domain) => `<option value="${esc(domain)}" ${this._domainFilter === domain ? "selected" : ""}>${esc(domainLabels[domain] || domain.replaceAll("_", " "))}</option>`).join("")}
           </select>
           <select class="filter" aria-label="Filtra per stanza">
             <option value="all" ${this._areaFilter === "all" ? "selected" : ""}>Tutte le stanze</option>
