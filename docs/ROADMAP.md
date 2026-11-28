@@ -16,14 +16,15 @@
 - [ ] Verify runtime compatibility in a real Home Assistant instance
 - [ ] Add automated tests for WebSocket behavior
 - [ ] Add live-update client and automated tests
-- [ ] Safe, validated service calls
+- [x] Basic service controls delegated to Home Assistant
 
 ## Phase 3 — Dashboard MVP
 
-- [x] First responsive read-only sidebar panel
+- [x] First responsive sidebar panel
 - [x] Show entity counts and domain count
 - [x] Search entities by name, ID, or domain
 - [ ] Rooms, areas, and entity cards
+- [x] Controls for lights, switches, and input booleans
 - [ ] Dedicated live state updates and accessible controls
 
 ## Phase 4 — Advanced capabilities

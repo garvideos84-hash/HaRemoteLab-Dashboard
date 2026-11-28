@@ -3,6 +3,8 @@ class HaremoteLabPanel extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this._filter = "";
+    this._actionMessage = "";
+    this._busy = new Set();
   }
 
   set hass(hass) {
@@ -13,6 +15,22 @@ class HaremoteLabPanel extends HTMLElement {
   set narrow(value) {
     this._narrow = value;
     this.render();
+  }
+
+  async _control(entityId, domain, service) {
+    if (!this._hass || this._busy.has(entityId)) return;
+    this._busy.add(entityId);
+    this._actionMessage = "Invio comando in corso…";
+    this.render();
+    try {
+      await this._hass.callService(domain, service, {}, { entity_id: entityId });
+      this._actionMessage = "Comando inviato a Home Assistant.";
+    } catch (error) {
+      this._actionMessage = "Comando non riuscito: " + (error?.message || "errore Home Assistant");
+    } finally {
+      this._busy.delete(entityId);
+      this.render();
+    }
   }
 
   render() {
@@ -29,6 +47,7 @@ class HaremoteLabPanel extends HTMLElement {
       .sort((a, b) => a.entity_id.localeCompare(b.entity_id));
     const domains = new Set(states.map((item) => item.entity_id.split(".")[0]));
     const shown = filtered.slice(0, 100);
+    const controllable = new Set(["light", "switch", "input_boolean"]);
     const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[char]);
@@ -48,10 +67,14 @@ class HaremoteLabPanel extends HTMLElement {
         .list { display:grid; gap:9px; margin-top:14px; }
         .entity { padding:13px 15px; display:flex; justify-content:space-between; gap:14px; align-items:center; }
         .name { font-weight:600; overflow-wrap:anywhere; } .id { color:var(--secondary-text-color); font-size:12px; margin-top:4px; }
+        .right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
         .state { background:var(--secondary-background-color); border-radius:999px; padding:6px 10px; font-size:13px; white-space:nowrap; }
+        button { border:0; border-radius:10px; padding:8px 13px; font:inherit; font-size:13px; font-weight:600; color:var(--text-primary-color, var(--primary-text-color)); background:var(--primary-color); cursor:pointer; }
+        button[disabled] { opacity:.55; cursor:wait; }
         .empty { color:var(--secondary-text-color); padding:22px 4px; }
         .note { color:var(--secondary-text-color); font-size:12px; margin-top:16px; }
-        @media(max-width:600px) { .wrap{padding:20px 14px 36px}.stats{gap:8px}.stat{padding:12px}.num{font-size:21px}.entity{align-items:flex-start}.state{font-size:12px} }
+        .message { margin:12px 0; color:var(--secondary-text-color); font-size:13px; min-height:18px; }
+        @media(max-width:600px) { .wrap{padding:20px 14px 36px}.stats{gap:8px}.stat{padding:12px}.num{font-size:21px}.entity{align-items:flex-start; flex-direction:column}.right{justify-content:flex-start}.state{font-size:12px} }
       </style>
       <main class="wrap">
         <header><div><h1>HaremoteLab</h1><div class="sub">La tua casa, sotto controllo.</div></div></header>
@@ -61,23 +84,34 @@ class HaremoteLabPanel extends HTMLElement {
           <div class="stat"><div class="num">${filtered.length}</div><div class="label">Risultati</div></div>
         </section>
         <input class="search" type="search" placeholder="Cerca per nome, entità o categoria…" value="${esc(this._filter)}" aria-label="Cerca entità">
+        <div class="message" role="status" aria-live="polite">${esc(this._actionMessage)}</div>
         <section class="list">
           ${shown.length ? shown.map((item) => {
             const name = item.attributes?.friendly_name || item.entity_id;
             const unit = item.attributes?.unit_of_measurement || "";
-            return `<article class="entity"><div><div class="name">${esc(name)}</div><div class="id">${esc(item.entity_id)}</div></div><div class="state">${esc(item.state)} ${esc(unit)}</div></article>`;
+            const domain = item.entity_id.split(".")[0];
+            const canControl = controllable.has(domain) && ["on", "off"].includes(item.state);
+            const service = item.state === "on" ? "turn_off" : "turn_on";
+            const busy = this._busy.has(item.entity_id);
+            return `<article class="entity"><div><div class="name">${esc(name)}</div><div class="id">${esc(item.entity_id)}</div></div><div class="right"><div class="state">${esc(item.state)} ${esc(unit)}</div>${canControl ? `<button data-entity="${esc(item.entity_id)}" data-domain="${esc(domain)}" data-service="${service}" ${busy ? "disabled" : ""}>${busy ? "Attendi…" : (item.state === "on" ? "Spegni" : "Accendi")}</button>` : ""}</div></article>`;
           }).join("") : '<div class="empty">Nessuna entità corrisponde alla ricerca.</div>'}
         </section>
         ${filtered.length > 100 ? '<p class="note">Mostrate le prime 100 entità. Usa la ricerca per restringere i risultati.</p>' : ""}
-        <p class="note">Prima versione di anteprima: consultazione in sola lettura. Nessun dispositivo viene comandato da questa schermata.</p>
+        <p class="note">I comandi sono disponibili per luci, interruttori e helper. Home Assistant gestisce autorizzazioni ed esecuzione.</p>
       </main>`;
-    this.shadowRoot.querySelector("input").addEventListener("input", (event) => {
+    const search = this.shadowRoot.querySelector("input");
+    search.addEventListener("input", (event) => {
       this._filter = event.target.value;
       const cursor = event.target.selectionStart;
       this.render();
-      const input = this.shadowRoot.querySelector("input");
-      input.focus();
-      input.setSelectionRange(cursor, cursor);
+      const next = this.shadowRoot.querySelector("input");
+      next.focus();
+      next.setSelectionRange(cursor, cursor);
+    });
+    this.shadowRoot.querySelectorAll("button[data-entity]").forEach((button) => {
+      button.addEventListener("click", () => {
+        this._control(button.dataset.entity, button.dataset.domain, button.dataset.service);
+      });
     });
   }
 }
