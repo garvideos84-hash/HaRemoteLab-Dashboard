@@ -23,7 +23,8 @@
 - [x] First responsive sidebar panel
 - [x] Show entity counts and domain count
 - [x] Search entities by name, ID, or domain
-- [ ] Rooms, areas, and entity cards
+- [x] Rooms, areas, and entity cards
+- [x] Quick room shortcuts with entity counts
 - [x] Controls for lights, switches, and input booleans
 - [ ] Dedicated live state updates and accessible controls
 
