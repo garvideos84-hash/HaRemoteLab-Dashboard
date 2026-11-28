@@ -44,3 +44,4 @@
 - [x] Controlli base aspirapolvere robot: avvio, pausa, stop, ritorno alla base e batteria quando disponibile.
 - [x] Attivazione manuale scene e script e abilitazione/disabilitazione automazioni dalla dashboard.
 - [x] Attivazione manuale entità button e input_button tramite pulsante dedicato.
+- [x] Regolazione entità number/input_number e scelta opzioni select/input_select.
