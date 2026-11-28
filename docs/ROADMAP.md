@@ -41,3 +41,4 @@
 - [ ] Optional 3D floor plans
 - [x] Controllo umidificatori: accensione/spegnimento, modalità e umidità obiettivo.
 - [x] Controlli base lettori multimediali: play/pausa, volume e silenziamento quando supportati.
+- [x] Controlli base aspirapolvere robot: avvio, pausa, stop, ritorno alla base e batteria quando disponibile.
