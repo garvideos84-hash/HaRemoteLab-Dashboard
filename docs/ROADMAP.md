@@ -10,10 +10,12 @@
 
 ## Phase 2 — Real Home Assistant data
 
-- [ ] Entity discovery and filtering
-- [ ] Read state and attributes
+- [x] Read-only WebSocket command for entity snapshots
+- [x] Optional filter by entity domain
+- [x] Return basic metadata and area assignment
+- [ ] Verify runtime compatibility in a real Home Assistant instance
+- [ ] Add live-update client and automated tests
 - [ ] Safe, validated service calls
-- [ ] Error handling and diagnostics
 
 ## Phase 3 — Dashboard MVP
 

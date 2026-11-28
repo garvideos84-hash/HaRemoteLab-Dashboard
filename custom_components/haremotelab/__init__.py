@@ -6,10 +6,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
+from .websocket_api import async_register_websocket_api
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
-    """Set up the integration from YAML (not supported)."""
+    """Set up HaremoteLab."""
+    async_register_websocket_api(hass)
     return True
 
 
