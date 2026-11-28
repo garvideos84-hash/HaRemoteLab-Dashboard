@@ -59,6 +59,7 @@
 - [ ] Sincronizzazione delle icone personalizzate tra dispositivi tramite storage lato integrazione.
 - [x] Definito il modello account HaRemoteLab come unità di licenza, prova 48 ore senza carta, scadenza server-side, acquisto/riattivazione senza perdita dati e uso multi-dispositivo.
 - [ ] Realizzare servizio account/API: registrazione email+password, verifica email, hashing password, sessioni e recupero account.
+- [x] Redigere il contratto API preliminare per account, prova, sessioni ed entitlement (specifica, non servizio operativo).
 - [ ] Integrare nella custom integration autenticazione HTTPS, refresh/revoca sessione e lettura entitlement dal server.
 - [ ] Applicare i gate Premium senza bloccare controlli Home Assistant essenziali e senza cancellare preferenze alla scadenza.
 - [ ] Integrare acquisto e ripristino licenza lato server; predisporre in futuro licenza una tantum associata all’account.
