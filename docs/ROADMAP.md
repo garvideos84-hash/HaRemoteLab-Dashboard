@@ -57,5 +57,10 @@
 - [x] Personalizzazione della plancia con visibilità e ordinamento delle sezioni, salvati localmente nel browser.
 - [x] Icone automatiche per dominio e selezione manuale per singola entità (preferenze locali al browser).
 - [ ] Sincronizzazione delle icone personalizzate tra dispositivi tramite storage lato integrazione.
-- [ ] Sistema licenze Premium, prova di 48 ore e verifica server-side prima della commercializzazione.
+- [x] Definito il modello account HaRemoteLab come unità di licenza, prova 48 ore senza carta, scadenza server-side, acquisto/riattivazione senza perdita dati e uso multi-dispositivo.
+- [ ] Realizzare servizio account/API: registrazione email+password, verifica email, hashing password, sessioni e recupero account.
+- [ ] Integrare nella custom integration autenticazione HTTPS, refresh/revoca sessione e lettura entitlement dal server.
+- [ ] Applicare i gate Premium senza bloccare controlli Home Assistant essenziali e senza cancellare preferenze alla scadenza.
+- [ ] Integrare acquisto e ripristino licenza lato server; predisporre in futuro licenza una tantum associata all’account.
+- [ ] Definire privacy policy, retention, sicurezza, limiti sessioni multi-dispositivo e procedure di supporto prima del lancio commerciale.
 - [ ] Promemoria di riconfigurazione integrazioni basati su indicazioni attendibili di Home Assistant.

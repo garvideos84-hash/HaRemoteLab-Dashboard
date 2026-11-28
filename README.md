@@ -37,7 +37,7 @@ Repository: `https://github.com/garvideos84-hash/HaRemoteLab-Dashboard`
 - Modalità famiglia/ospiti semplificata con controlli più grandi; i permessi restano gestiti da Home Assistant.
 - API WebSocket per snapshot delle entità.
 
-Assistente AI, automazioni proattive e visualizzazione 3D sono ancora da sviluppare.
+Assistente AI, automazioni proattive, visualizzazione 3D e sistema account/licenze Premium sono ancora da sviluppare. Il modello commerciale previsto usa un account HaRemoteLab, prova Premium di 48 ore senza carta e licenza utilizzabile su più dispositivi; non è ancora attivo alcun sistema di registrazione o pagamento.
 
 ## Principi
 
