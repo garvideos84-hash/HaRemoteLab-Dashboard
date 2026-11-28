@@ -28,6 +28,7 @@
 - [x] Room overview cards with basic entity summaries
 - [x] Room-specific filtered heading and entity count
 - [x] Room entity categories when viewing a specific area
+- [x] Quick category filters inside each room
 - [x] Controls for lights, switches, and input booleans
 - [ ] Dedicated live state updates and accessible controls
 
