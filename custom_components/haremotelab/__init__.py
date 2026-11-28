@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from .const import DOMAIN
 from .websocket_api import async_register_websocket_api
 
-PANEL_FILE = "haremotelab-panel-084.js"
+PANEL_FILE = "haremotelab-panel-085.js"
 PANEL_URL = f"/{DOMAIN}_panel/{PANEL_FILE}"
 
 
