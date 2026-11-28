@@ -19,7 +19,7 @@
 - [x] Basic service controls delegated to Home Assistant
 
 ## Phase 3 — Dashboard MVP
-- [x] Pulsante “Tutte le stanze” per tornare alla panoramica dalla vista di una stanza
+- [x] Opzione per mostrare o nascondere le entità non disponibili/sconosciute\n- [x] Pulsante “Tutte le stanze” per tornare alla panoramica dalla vista di una stanza
 
 - [x] First responsive sidebar panel
 - [x] Show entity counts and domain count
