@@ -1,6 +1,6 @@
 # HaRemoteLab
 
-[![Versione 0.6.0](https://img.shields.io/badge/versione-0.9.8-176b68)](https://github.com/garvideos84-hash/HaRemoteLab-Dashboard/releases)
+[![Versione 0.6.0](https://img.shields.io/badge/versione-0.9.9-176b68)](https://github.com/garvideos84-hash/HaRemoteLab-Dashboard/releases)
 
 [![Apri in Home Assistant e aggiungi HaRemoteLab a HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=garvideos84-hash&repository=HaRemoteLab-Dashboard&category=integration)
 
