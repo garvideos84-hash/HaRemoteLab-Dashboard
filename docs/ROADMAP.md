@@ -55,4 +55,7 @@
 - [x] Promemoria aggiornamenti tramite entità `update.*` quando esposte da Home Assistant.
 - [x] Pannello attività recente con gli ultimi cambiamenti di stato delle 24 ore.
 - [x] Personalizzazione della plancia con visibilità e ordinamento delle sezioni, salvati localmente nel browser.
+- [x] Icone automatiche per dominio e selezione manuale per singola entità (preferenze locali al browser).
+- [ ] Sincronizzazione delle icone personalizzate tra dispositivi tramite storage lato integrazione.
+- [ ] Sistema licenze Premium, prova di 48 ore e verifica server-side prima della commercializzazione.
 - [ ] Promemoria di riconfigurazione integrazioni basati su indicazioni attendibili di Home Assistant.
