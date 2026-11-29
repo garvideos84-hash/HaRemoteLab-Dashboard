@@ -4,6 +4,7 @@ This service stores account/licensing metadata only; it never receives Home
 Assistant entities, states, access tokens or service credentials.
 """
 import hashlib
+import ipaddress
 import os
 import re
 import secrets
@@ -89,11 +90,16 @@ def startup():
     init_db()
 
 
-def rate_limit(request: Request, action: str, limit: int = 8):
-    # Fixed window per action and client IP; email values are never stored here.
-    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    ip = forwarded or (request.client.host if request.client else "unknown")
-    bucket = digest(action + ":" + ip)
+def rate_limit(request: Request, action: str, limit: int = 8, subject: str | None = None):
+    # Nginx must overwrite X-Real-IP with $remote_addr. Never trust client-supplied X-Forwarded-For.
+    raw_ip = request.headers.get("x-real-ip", "").strip()
+    try:
+        ip = str(ipaddress.ip_address(raw_ip))
+    except ValueError:
+        ip = request.client.host if request.client else "unknown"
+    # Optional subject is already hashed (e.g. email digest) before it is included.
+    identity = subject or ip
+    bucket = digest(action + ":" + identity)
     now = utcnow()
     window = now.replace(minute=(now.minute // 10) * 10, second=0, microsecond=0)
     with db() as conn:
@@ -156,6 +162,10 @@ class VerifyBody(BaseModel):
     verification_token: str = Field(min_length=32, max_length=256)
 
 
+class ResendVerificationBody(BaseModel):
+    email: EmailStr
+
+
 class LoginBody(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
@@ -168,6 +178,10 @@ class RefreshBody(BaseModel):
 def verification_email(account_id, email):
     raw = secrets.token_urlsafe(40)
     with db() as conn:
+        # Keep only the newest unused verification token for this account.
+        conn.execute(
+            "DELETE FROM email_verifications WHERE account_id=%s AND used_at IS NULL",
+            (account_id,))
         conn.execute(
             "INSERT INTO email_verifications(id,account_id,token_hash,expires_at) VALUES (%s,%s,%s,%s)",
             (uuid.uuid4(), account_id, digest(raw), utcnow() + timedelta(hours=24)))
@@ -208,14 +222,32 @@ def register(body: RegisterBody, request: Request):
         raise HTTPException(400, "Password non valida") from None
     account_id = uuid.uuid4()
     with db() as conn:
-        existing = conn.execute("SELECT id,email_verified_at FROM accounts WHERE email=%s", (email,)).fetchone()
-        if existing:
-            # Generic response avoids disclosing account existence.
-            return {"email_verification_required": True}
-        conn.execute("INSERT INTO accounts(id,email,password_hash) VALUES (%s,%s,%s)",
-                     (account_id, email, password_hash))
-    verification_email(account_id, email)
-    return {"account_id": str(account_id), "email_verification_required": True}
+        created = conn.execute(
+            """INSERT INTO accounts(id,email,password_hash) VALUES (%s,%s,%s)
+               ON CONFLICT(email) DO NOTHING RETURNING id""",
+            (account_id, email, password_hash)).fetchone()
+    if created:
+        verification_email(account_id, email)
+    # Identical response for new and existing addresses; never expose account IDs.
+    return {"email_verification_required": True}
+
+
+@app.post("/v1/accounts/verification-email", status_code=202)
+def resend_verification(body: ResendVerificationBody, request: Request):
+    rate_limit(request, "resend-verification", 5)
+    email = str(body.email).strip().lower()
+    rate_limit(request, "resend-verification-email", 3, digest(email))
+    with db() as conn:
+        account = conn.execute(
+            "SELECT id,email_verified_at FROM accounts WHERE email=%s", (email,)
+        ).fetchone()
+    if account and not account["email_verified_at"]:
+        try:
+            verification_email(account["id"], email)
+        except HTTPException:
+            # Keep the response indistinguishable for unknown, verified and undeliverable addresses.
+            pass
+    return {"email_verification_required": True}
 
 
 @app.get("/v1/accounts/verify-email", response_class=HTMLResponse, include_in_schema=False)
@@ -236,6 +268,7 @@ p{line-height:1.55;color:#d4deea}</style>
 <button id="verify">Verifica email</button><p id="result" role="status"></p></main>
 <script>
 const token = "__TOKEN__";
+history.replaceState(null, "", "/v1/accounts/verify-email");
 document.getElementById("verify").addEventListener("click", async () => {
  const button=document.getElementById("verify"), result=document.getElementById("result");
  button.disabled=true; result.textContent="Verifica in corso…";
@@ -247,7 +280,13 @@ document.getElementById("verify").addEventListener("click", async () => {
   button.hidden=true;
  } catch(error) { result.textContent=error.message; button.disabled=false; }
 });
-</script></html>""".replace("__TOKEN__", safe_token))
+</script></html>""".replace("__TOKEN__", safe_token), headers={
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    })
 
 
 @app.post("/v1/accounts/verify-email")
@@ -256,7 +295,7 @@ def verify_email(body: VerifyBody, request: Request):
     with db() as conn:
         row = conn.execute(
             """SELECT v.id,v.account_id FROM email_verifications v
-               WHERE v.token_hash=%s AND v.used_at IS NULL AND v.expires_at>now()""",
+               WHERE v.token_hash=%s AND v.used_at IS NULL AND v.expires_at>now() FOR UPDATE""",
             (digest(body.verification_token),)).fetchone()
         if not row:
             raise HTTPException(400, "Link di verifica non valido o scaduto")
@@ -337,10 +376,11 @@ def start_trial(account=Depends(current_account)):
     if not account["email_verified_at"]:
         raise HTTPException(403, "Verifica prima l'indirizzo email")
     with db() as conn:
-        conn.execute(
+        created = conn.execute(
             """INSERT INTO account_trials(account_id,started_at,expires_at)
-               VALUES (%s,now(),now() + interval '48 hours') ON CONFLICT(account_id) DO NOTHING""",
-            (account["id"],))
+               VALUES (%s,now(),now() + interval '48 hours')
+               ON CONFLICT(account_id) DO NOTHING RETURNING account_id""",
+            (account["id"],)).fetchone()
         trial = conn.execute("SELECT started_at,expires_at FROM account_trials WHERE account_id=%s",
                              (account["id"],)).fetchone()
     result = {"plan": "premium_trial" if trial["expires_at"] > utcnow() else "free",
@@ -348,7 +388,7 @@ def start_trial(account=Depends(current_account)):
               "started_at": trial["started_at"].isoformat(),
               "expires_at": trial["expires_at"].isoformat(),
               "premium": trial["expires_at"] > utcnow()}
-    if result["trial_status"] == "active":
+    if created and result["trial_status"] == "active":
         try:
             send_account_email({"event": "trial_started", "to": account["email"],
                                 "name": account["email"].split("@", 1)[0]})
