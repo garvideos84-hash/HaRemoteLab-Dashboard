@@ -253,20 +253,27 @@ def login(body: LoginBody, request: Request):
 def refresh(body: RefreshBody, request: Request):
     rate_limit(request, "refresh", 20)
     token_hash = digest(body.refresh_token)
+    failure = None
+    result = None
     with db() as conn:
         row = conn.execute("SELECT * FROM account_sessions WHERE refresh_hash=%s FOR UPDATE",
                            (token_hash,)).fetchone()
         if not row:
-            raise HTTPException(401, "Refresh token non valido")
-        if row["revoked_at"] is not None:
+            failure = "Refresh token non valido"
+        elif row["revoked_at"] is not None:
+            # Commit family revocation before returning the authentication error.
             conn.execute("UPDATE account_sessions SET revoked_at=COALESCE(revoked_at,now()) WHERE family_id=%s",
                          (row["family_id"],))
-            raise HTTPException(401, "Sessione revocata: effettua nuovamente l'accesso")
-        if row["expires_at"] <= utcnow():
+            failure = "Sessione revocata: effettua nuovamente l'accesso"
+        elif row["expires_at"] <= utcnow():
             conn.execute("UPDATE account_sessions SET revoked_at=now() WHERE id=%s", (row["id"],))
-            raise HTTPException(401, "Refresh token scaduto")
-        conn.execute("UPDATE account_sessions SET revoked_at=now() WHERE id=%s", (row["id"],))
-        return create_session(conn, row["account_id"], row["family_id"])
+            failure = "Refresh token scaduto"
+        else:
+            conn.execute("UPDATE account_sessions SET revoked_at=now() WHERE id=%s", (row["id"],))
+            result = create_session(conn, row["account_id"], row["family_id"])
+    if failure:
+        raise HTTPException(401, failure)
+    return result
 
 
 @app.delete("/v1/sessions/current")
