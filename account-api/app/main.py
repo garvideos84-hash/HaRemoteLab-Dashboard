@@ -286,7 +286,7 @@ document.getElementById("verify").addEventListener("click", async () => {
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
-    }))
+    })
 
 
 @app.post("/v1/accounts/verify-email")
