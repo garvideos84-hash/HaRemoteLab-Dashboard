@@ -15,8 +15,9 @@ import jwt
 import psycopg
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, EmailStr, Field
 from psycopg.rows import dict_row
 from psycopg.conninfo import make_conninfo
@@ -215,6 +216,38 @@ def register(body: RegisterBody, request: Request):
                      (account_id, email, password_hash))
     verification_email(account_id, email)
     return {"account_id": str(account_id), "email_verification_required": True}
+
+
+@app.get("/v1/accounts/verify-email", response_class=HTMLResponse, include_in_schema=False)
+def verify_email_page(token: str = ""):
+    # The token is placed in a hidden field and submitted only after the user clicks.
+    if not token or len(token) > 256 or not re.fullmatch(r"[A-Za-z0-9_-]+", token):
+        return HTMLResponse("<h1>Link non valido</h1><p>Richiedi una nuova email di verifica.</p>", status_code=400)
+    safe_token = token
+    return HTMLResponse("""<!doctype html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verifica email · HaRemoteLab</title>
+<style>body{font:16px system-ui;background:#101827;color:#f5f7fb;display:grid;min-height:90vh;place-items:center;margin:0}
+main{max-width:440px;padding:32px;border:1px solid #344256;border-radius:18px;background:#182438}
+button{background:#70d6b2;color:#102019;border:0;border-radius:10px;padding:13px 20px;font-weight:700;cursor:pointer}
+p{line-height:1.55;color:#d4deea}</style>
+<main><h1>Verifica il tuo indirizzo email</h1>
+<p>Conferma di voler verificare l'indirizzo associato al tuo account HaRemoteLab.</p>
+<button id="verify">Verifica email</button><p id="result" role="status"></p></main>
+<script>
+const token = "__TOKEN__";
+document.getElementById("verify").addEventListener("click", async () => {
+ const button=document.getElementById("verify"), result=document.getElementById("result");
+ button.disabled=true; result.textContent="Verifica in corso…";
+ try {
+  const response=await fetch("/v1/accounts/verify-email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({verification_token:token})});
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.detail || "Link non valido o scaduto");
+  result.textContent="Email verificata. Ora puoi accedere a HaRemoteLab.";
+  button.hidden=true;
+ } catch(error) { result.textContent=error.message; button.disabled=false; }
+});
+</script></html>""".replace("__TOKEN__", safe_token))
 
 
 @app.post("/v1/accounts/verify-email")
